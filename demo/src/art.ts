@@ -1,4 +1,4 @@
-// The "Drawn" art style: small pixel tiles, light in steps, and marks for the outlines around people.
+// The art style: small pixel tiles, light in steps, and marks for the outlines around people.
 // A tile is 32 x 32 pixels and covers 4 x 4 m. Red is the shade (0.5 = unchanged). Green says how rarely a
 // brick, stone or tuft shows, so surfaces stay calm and the detail gathers in patches.
 import * as THREE from 'three'
@@ -56,16 +56,16 @@ export function setupArt() {
   const data = draw(), t = new THREE.DataArrayTexture(data, S, S, data.length / (S * S * 4))
   t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapNearestFilter; t.generateMipmaps = true; t.needsUpdate = true
   U.uTiles.value = t
-  THREE.ShaderChunk.common += '\n#ifndef ART_U\n#define ART_U\nuniform float uArt; uniform vec2 uSnap;\n#endif\n'
+  THREE.ShaderChunk.common += '\n#ifndef ART_U\n#define ART_U\nuniform vec2 uSnap;\n#endif\n'
   THREE.ShaderChunk.opaque_fragment = /* glsl */ `
-if(uArt>.5){ // how much light falls here, in steps; dots only mark the borders between steps
+{ // how much light falls here, in steps; dots only mark the borders between steps
   const vec3 LW=vec3(.3,.55,.15); ivec2 bi=ivec2(mod(gl_FragCoord.xy+uSnap,4.)); int bm[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); float bd=(float(bm[bi.y*4+bi.x])+.5)/16.-.5;
   float li=dot(outgoingLight,LW)/max(dot(diffuseColor.rgb,LW),.012), ex=log2(li+.015)*1.7, lt=max(exp2(floor(ex+.5+bd*clamp(fwidth(ex)*7.-.02,0.,.4))/1.7)-.015,0.);
   outgoingLight*=mix(1.,lt/max(li,1e-4),.92); outgoingLight*=mix(vec3(.93,.985,1.09),vec3(1.07,1.,.9),smoothstep(-2.6,1.6,ex)); }
-` + THREE.ShaderChunk.opaque_fragment + '\n#ifdef FIGURE\nif(uArt>.5) gl_FragColor.a=.25;\n#endif\n'
-  THREE.Material.prototype.onBeforeCompile = function (s) { s.uniforms.uArt = U.uArt; s.uniforms.uSnap = U.uSnap }
+` + THREE.ShaderChunk.opaque_fragment + '\n#ifdef FIGURE\ngl_FragColor.a=.25;\n#endif\n'
+  THREE.Material.prototype.onBeforeCompile = function (s) { s.uniforms.uSnap = U.uSnap }
 }
 /** See-through things must not disturb the marks that figures leave in the alpha channel. */
 export function overlay<T extends THREE.Material>(m: T): T { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; return m }
 /** Ten drawings per second for figures, flames and plants. The camera stays smooth. */
-export const beat = (t: number) => (U.uArt.value > 0.5 ? Math.floor(t * 10) / 10 : t)
+export const beat = (t: number) => Math.floor(t * 10) / 10

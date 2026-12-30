@@ -28,7 +28,6 @@ export function createAir(city: City, chimneys: Map<number, THREE.Vector3>) {
   const r = (s: number) => (Math.random() - 0.5) * s
 
   const update = (dt: number, focus: THREE.Vector3, fires: Fire[], home: number | undefined, people: Breather[]) => {
-    points.visible = settings.style === 'Drawn'; if (!points.visible) return
     let hearths = 0; for (const h of U.uHearth.value) h.set(0, 0, -99, 0)
     for (const f of fires) {
       if (f.fuel <= 0 || Math.hypot(f.x - focus.x, f.z - focus.z) > 70) continue

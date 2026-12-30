@@ -26,7 +26,6 @@ Open the address it prints and choose **Survive**, or **Just look around** to ex
 | Hold V | Sleep |
 | I, F | Bag, flashlight |
 | Q, E, mouse wheel | Turn the camera, zoom |
-| P | Switch between the two art styles |
 
 Pale steps mark the doors.
 

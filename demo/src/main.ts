@@ -53,7 +53,6 @@ async function start() {
     if ((e.target as HTMLElement).tagName === 'INPUT' || e.repeat) return
     if (e.code === 'KeyQ') view.yaw -= Math.PI / 2
     if (e.code === 'KeyE') view.yaw += Math.PI / 2
-    if (e.code === 'KeyP') settings.style = settings.style === 'Drawn' ? 'Speckled' : 'Drawn'
     if (e.code === 'KeyL') sky.strike(time, focus)
     if (e.code === 'KeyH') { const hide = gui.domElement.style.display !== 'none'; gui.domElement.style.display = hide ? 'none' : ''; document.body.classList.toggle('bare', hide) } // the map credit always stays
   })
@@ -85,7 +84,7 @@ async function start() {
     indoors += ((home ? 1 : 0) - indoors) * (1 - Math.exp(-dt * 10)); if (Math.abs((home ? 1 : 0) - indoors) < 0.01) indoors = home ? 1 : 0; U.uIn.value = indoors * 1.05
     sight.update(player.pos.x, player.pos.z, dt); game.update(dt, hours)
     if (!folded && game.mode === 'play') { folded = true; gui.close() } // the look panel only gets in the way of a run
-    U.uArt.value = settings.style === 'Drawn' ? 1 : 0; U.uTime.value = time; U.uPlayer.value.copy(player.pos); U.uCut.value = cut; U.uOver.value = settings.overgrowth; U.uDecay.value = settings.decay; U.uWet.value = wet; U.uRain.value = rainfall; U.uSnow.value = settings.snow; U.uIce.value = ice; U.uLeaves.value = plant.leaves; U.uFresh.value = plant.fresh; U.uAutumn.value = plant.autumn; U.uGrass.value = plant.grass; U.uLitter.value = plant.litter; U.uWind.value = settings.wind; U.uLevel.value = settings.waterLevel
+    U.uTime.value = time; U.uPlayer.value.copy(player.pos); U.uCut.value = cut; U.uOver.value = settings.overgrowth; U.uDecay.value = settings.decay; U.uWet.value = wet; U.uRain.value = rainfall; U.uSnow.value = settings.snow; U.uIce.value = ice; U.uLeaves.value = plant.leaves; U.uFresh.value = plant.fresh; U.uAutumn.value = plant.autumn; U.uGrass.value = plant.grass; U.uLitter.value = plant.litter; U.uWind.value = settings.wind; U.uLevel.value = settings.waterLevel
     ground.water.position.y = settings.waterLevel
     sky.update(time, dt, focus); props.animate(sky.night); campfires.animate(beat(time)); rain.update(focus, rainfall, drift); snow.update(focus, snowfall, drift); leaves.update(focus, plant.autumn * plant.leaves * (0.25 + settings.wind), drift); prints.update(player.pos, dt, snowfall, !!home); listen(dt, rainfall, !!home)
     air.update(dt, focus, campfires.list, home?.group, [{ x: player.pos.x, y: player.pos.y, z: player.pos.z, a: player.body.rotation.y, speed: player.speed }, ...friends.list.filter((o) => o.fig.body.visible && o.f.m !== 'dead').map((o) => ({ x: o.x, y: o.fig.body.position.y, z: o.z, a: o.a, speed: o.f.s }))])

@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { City, type P2 } from './map'
 import { beat } from './art'
-import { U } from './glsl'
 
 const part = (w: number, h: number, d: number, hex: number, pivotTop = false) => { const g = new THREE.BoxGeometry(w, h, d); if (pivotTop) g.translate(0, -h / 2, 0); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.07 })); (m.material as THREE.Material).defines = { FIGURE: '' }; m.castShadow = m.receiveShadow = true; return m }
 
@@ -17,13 +16,13 @@ export function createFigure(packColour: number) {
   const arms = [-0.31, 0.31].map((z) => { const m = part(0.16, 0.62, 0.15, coat, true); m.position.set(0, 1.44, z); return m })
   // Everybody wears one bright colour that nothing else in the city has.
   const scarf = part(0.36, 0.16, 0.36, packColour), tail = part(0.07, 0.42, 0.14, packColour, true); scarf.position.y = 1.5; tail.position.set(0.19, 1.5, 0.1)
-  inner.add(torso, skirt, head, hood, pack, scarf, tail, ...legs, ...arms); body.add(inner)
+  inner.add(torso, skirt, head, hood, pack, scarf, tail, ...legs, ...arms); body.add(inner); inner.scale.setScalar(1.16)
   let step = 0, clock = 0, drawn = -1
   const animate = (speed: number, dt: number, torch: boolean) => {
-    const foot = Math.floor(step / Math.PI), art = U.uArt.value > 0.5; step += speed * dt * 2.6; clock += dt
-    // Drawn style: slightly larger, turning in 16 directions, ten poses per second.
-    const a = body.rotation.y, sixteenth = Math.PI / 8; inner.rotation.y = art ? Math.round(a / sixteenth) * sixteenth - a : 0; inner.scale.setScalar(art ? 1.16 : 1); scarf.visible = tail.visible = art
-    const now = beat(clock); if (art && now === drawn) return Math.floor(step / Math.PI) !== foot
+    const foot = Math.floor(step / Math.PI); step += speed * dt * 2.6; clock += dt
+    // Turning in 16 directions, ten poses per second.
+    const a = body.rotation.y, sixteenth = Math.PI / 8; inner.rotation.y = Math.round(a / sixteenth) * sixteenth - a
+    const now = beat(clock); if (now === drawn) return Math.floor(step / Math.PI) !== foot
     drawn = now; const s = Math.sin(step) * Math.min(0.75, speed * 0.25)
     legs[0].rotation.z = s; legs[1].rotation.z = -s; arms[0].rotation.z = -s * 0.8; arms[1].rotation.z = torch ? 1.35 : s * 0.8
     return Math.floor(step / Math.PI) !== foot

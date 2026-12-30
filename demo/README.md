@@ -68,13 +68,11 @@ Everything is generated in `src/sound.ts`; there are no audio files. Sound start
 
 ## Art style
 
-`style` is "Drawn" by default. P switches to the older "Speckled" look, to compare them on the same scene.
-
 - Surfaces use 15 small tiles (32 x 32 pixels for 4 x 4 m), drawn in code in `src/art.ts`. Their detail shows only in patches, so most of a surface stays calm.
 - Light falls in steps, with cooler shadows and warmer light. This is one change to a three.js shader part, so it covers every material.
 - Edges get a dark line behind them and a light line towards the sun. People and dropped bundles are marked in the alpha channel, so they always get an outline.
 - People, flames and plants move ten times per second; the camera stays smooth.
-- Each building has a wall type: plaster, brick, timber, Art Nouveau, concrete panels, stone, or the House of the Blackheads. Cornices, stepped gables and chimneys are real geometry. Wall colours and these types are chosen when the map loads, so "Speckled" also has the new wall colours.
+- Each building has a wall type: plaster, brick, timber, Art Nouveau, concrete panels, stone, or the House of the Blackheads. Cornices, stepped gables and chimneys are real geometry.
 - `src/air.ts` draws smoke, embers and breath (below 7 °C).
 
 ## Areas

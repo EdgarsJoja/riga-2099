@@ -2,10 +2,10 @@
 import * as THREE from 'three'
 import { City, area, rng, type Building, type P2 } from './map'
 import { NOISE, PANE, patch, U, UNIFORMS } from './glsl'
-import { bay, BLANK, box, facade, FACTORY, firstFloor, FLAT, gapsOn, INNER, PLAIN, ROOF, THICK, WALL } from './interiors'
+import { bay, BLANK, box, facade, firstFloor, FLAT, gapsOn, INNER, PLAIN, ROOF, THICK } from './interiors'
 import { area as AREA } from './area'
 
-// How a wall is built and decorated in the drawn style. TRIM is the surface code of cornices, stepped gables and chimneys.
+// How a wall is built and decorated. TRIM is the surface code of cornices, stepped gables and chimneys.
 const PLAINWALL = 0, BRICKWALL = 1, TIMBER = 2, NOUVEAU = 3, PANEL = 4, STONE = 5, GUILD = 6, TRIM = 7
 const PAINTED = ['#7f8a6a', '#9a7f4a', '#7a5238', '#6f8288', '#8a4f3c', '#a39468']
 
@@ -175,18 +175,20 @@ if(uIn>.01&&abs(vGroup-uInside)<.5&&bayer4(gl_FragCoord.xy)<uIn){
   if(hy>.85){ if(skin&&dot(wn.xz,uCamH.xz)*(vData.w>9.5?-1.:1.)>.02) discard; if(!skin&&dot(vWPos.xz-uPlayer.xz,uCamH.xz)>.35) discard; }
 }
 `
-const INDOORS = /* glsl */ `
-bool indoor=kind>7.5; if(kind>8.5){ // plaster and old wallpaper, seen from inside
-  float u=vUv2.x, v=vUv2.y; vec3 tint=hash21(vec2(seed*400.,1.))<.4?vec3(.16,.175,.15):hash21(vec2(seed*400.,2.))<.5?vec3(.2,.175,.13):vec3(.165,.15,.15); vec2 q=vec2(u+seed*50.,v);
-  col=tint*1.35*(.6+.55*fbm(vec2(q.x*1.2,q.y*.35))); if(hash21(vec2(seed*400.,3.))<.45&&fract(u*2.4)<.3) col*=.8; if(v<1.1) col*=.66; if(v>1.1&&v<1.18) col*=1.5; if(v<.14) col*=.5;
-  float bare=fbm(q*.6+9.); if(bare>.86-.3*uDecay){ vec2 b=q*vec2(3.6,9.); b.x+=mod(floor(b.y),2.)*.5; vec2 f=fract(b); col=mix(vec3(.12,.05,.034),vec3(.18,.08,.05),hash21(floor(b)))*((f.x<.12||f.y<.2)?.55:1.); }
-  float damp=fbm(q*.35+40.); if(damp>.75-.2*uOver&&v<2.2*damp) col=mix(col,vec3(.028,.042,.02),.75);
-  if(kind>9.5&&paneAt(kind-10.,u,v,vData.x,vData.y,seed)){ bool bar=fract(u*1.7)<.1||fract(v*1.3)<.08; col=vec3(.05); if(!bar) totalEmissiveRadiance+=uSky*.55; }
-} else if(indoor) col*=.75+.4*fbm(vWPos.xz*3.+vWPos.y*2.);
-else `
-const DRAWN = /* glsl */ `if(uArt>.5&&!indoor&&!trim){ vec3 base=diffuseColor.rgb; float st=vStyle; bool holed=kind>.5&&kind<1.5||kind>5.5; leafy=0.;
+const COLOUR = /* glsl */ `
+float upward=(vec4(normalize(vNormal),0.)*viewMatrix).y; float kind=vData.w, seed=vData.z; vec3 base=diffuseColor.rgb, col=base; float leafy=0., st=vStyle; vec2 w=vWPos.xz;
+bool indoor=kind>7.5, trim=kind>6.5&&kind<7.5, holed=kind>.5&&kind<1.5||kind>5.5;
+if(kind>8.5){ // rooms: quiet walls
+  float u=vUv2.x, v=vUv2.y; vec2 q=vec2(u+floor(seed*50.),v); bool glass=kind>9.5&&paneAt(kind-10.,u,v,vData.x,vData.y,seed);
+  if(glass){ bool bar=fract(u*1.7)<.1||fract(v*1.3)<.08; col=vec3(.05); if(!bar) totalEmissiveRadiance+=uSky*.55; }
+  else { vec3 tint=hash21(vec2(seed*400.,1.))<.4?vec3(.2,.22,.175):hash21(vec2(seed*400.,2.))<.5?vec3(.25,.215,.15):vec3(.21,.175,.17); col=tint*ink(1.,q,.6); if(hash21(vec2(seed*400.,3.))<.45&&fract(u*1.25)<.4) col*=.88;
+    if(v<1.1) col=tint*.62*ink(3.,q.yx,.4); if(v>=1.1&&v<1.22) col=tint*1.4; if(v<.16) col=tint*.4;
+    float bare=fbm(q*.5+9.), at=.86-.3*uDecay; if(bare>at) col=vec3(.16,.071,.045)*ink(0.,q,1.); else if(bare>at-.02) col*=.55; if(fbm(q*.35+40.)>.75-.2*uOver&&v<1.6) col*=vec3(.5,.62,.42); }
+} else if(indoor) col=base*1.05; // furniture
+else if(trim){ col=base*(upward>.6?1.25:1.1)*ink(st>.5&&st<1.5||st>5.5?0.:1.,vUv2,.35); if(upward>.6&&uSnow>.08) col=snowColour(w); }
+else {
  if(holed){ // roofs: darker than walls, so streets and rooms stand out
-  float hole=fbm(w*.21+seed*90.), edge=1.02-(kind>5.5?.36:.42)*uDecay, patchy=fbm(w*.28+seed*17.); bool rim=hole>edge-.035;
+  float hole=fbm(w*.21+seed*90.), edge=1.02-(kind>5.5?.36:.42)*uDecay, patchy=fbm(w*.28+seed*17.); if(hole>edge) discard; bool rim=hole>edge-.035;
   if(kind<1.5){ col=base*.8*ink(2.,vUv2,.3+.7*smoothstep(.4,.62,patchy)); if(vnoise(vUv2*.35+seed*9.)>.7) col*=.84;
     float moss=fbm(w*.5+seed*31.)+(uOver-1.)*.55; if(moss>.45) col=mix(vec3(.04,.062,.024),vec3(.058,.082,.03),step(.55,moss))*ink(6.,w,.4); else if(moss>.43) col*=.65; }
   else { col=base*.86*ink(8.,vUv2,.35+.5*smoothstep(.4,.62,patchy)); if(vnoise(floor(vUv2/vec2(4.,5.))+seed*50.)>.75) col*=1.22;
@@ -230,61 +232,7 @@ const DRAWN = /* glsl */ `if(uArt>.5&&!indoor&&!trim){ vec3 base=diffuseColor.rg
   else if(H>3.&&climb<reach+.25&&leaf.g>.3&&uLeaves>.4) col*=.68;
   if(uSnow>.05&&v>0.&&v<uSnow*.8*vnoise(vec2(q.x*.5,seed*9.))) { col=snowColour(q); leafy=0.; }
  } }
-if(uArt>.5&&kind>8.5){ // rooms: quiet walls
-  float u=vUv2.x, v=vUv2.y; vec2 q=vec2(u+floor(seed*50.),v); bool glass=kind>9.5&&paneAt(kind-10.,u,v,vData.x,vData.y,seed);
-  if(!glass){ vec3 tint=hash21(vec2(seed*400.,1.))<.4?vec3(.2,.22,.175):hash21(vec2(seed*400.,2.))<.5?vec3(.25,.215,.15):vec3(.21,.175,.17); col=tint*ink(1.,q,.6); if(hash21(vec2(seed*400.,3.))<.45&&fract(u*1.25)<.4) col*=.88;
-    if(v<1.1) col=tint*.62*ink(3.,q.yx,.4); if(v>=1.1&&v<1.22) col=tint*1.4; if(v<.16) col=tint*.4;
-    float bare=fbm(q*.5+9.), at=.86-.3*uDecay; if(bare>at) col=vec3(.16,.071,.045)*ink(0.,q,1.); else if(bare>at-.02) col*=.55; if(fbm(q*.35+40.)>.75-.2*uOver&&v<1.6) col*=vec3(.5,.62,.42); }
-} else if(uArt>.5&&indoor) col=diffuseColor.rgb*1.05;
-`
-const COLOUR = /* glsl */ `
-float upward=(vec4(normalize(vNormal),0.)*viewMatrix).y; float kind=vData.w, seed=vData.z; vec3 col=diffuseColor.rgb; float leafy=0.; vec2 w=vWPos.xz; bool trim=kind>6.5&&kind<7.5; if(trim&&uArt<.5) discard;
-${INDOORS}if(trim){ col=diffuseColor.rgb*(upward>.6?1.25:1.1)*(vStyle>.5&&vStyle<1.5||vStyle>5.5?ink(0.,vUv2,.4):ink(1.,vUv2,.3)); if(upward>.6&&uSnow>.08) col=snowColour(w); }
-else if(kind>5.5){ // flat roof: tar sheets, patches, factory skylights, and a young meadow
-  float hole=fbm(w*.21+seed*90.); if(hole>1.02-.36*uDecay) discard; bool rim=hole>.98-.36*uDecay;
-  col*=.75+.35*vnoise(w*.5+seed*9.); col*=.94+.12*hash21(floor(w*7.)); if(fract(vUv2.x/1.1)<.09||fract(vUv2.y/9.)<.012) col*=.62; if(vnoise(floor(vUv2/vec2(3.3,4.5))+seed*50.)>.8) col*=1.4;
-  if(vData.y>.5&&vData.x>500.){ vec2 f=vec2(mod(vUv2.x,9.)-4.5,mod(vUv2.y,7.)-3.5); if(abs(f.x)<3.&&abs(f.y)<.95){ bool bar=abs(f.x)>2.88||abs(f.y)>.83||fract(f.x*.8)<.13; col=bar?vec3(.1,.095,.085):hash21(floor(vec2(f.x*.8,0.))+floor(vUv2/vec2(9.,7.))*7.)<.2+.6*uDecay?vec3(.007):mix(vec3(.02,.03,.034),uSky*.3,.5); } }
-  float grow=fbm(w*.3+seed*13.)+(uOver-1.)*.6; if(grow>.36) col=mix(vec3(.05,.042,.026),vec3(.075,.062,.036),hash21(floor(w*6.))); if(grow>.42) col=mix(mix(vec3(.06,.05,.028),vec3(.1,.08,.042),hash21(floor(w*6.))),mix(vec3(.03,.044,.018),vec3(.06,.076,.028),hash21(floor(w*6.))),uGrass);
-  if(rim) col*=.35; else if(snowAt(w+seed*40.,1.05)>.5) col=snowColour(w);
-} else if(kind>.5&&kind<1.5){
-  float hole=fbm(w*.21+seed*90.); if(hole>1.02-.42*uDecay) discard;
-  vec2 t=vUv2*vec2(2.6,3.4); t.x+=mod(floor(t.y),2.)*.5; col*=.72+.45*hash21(floor(t)); if(fract(t.y)<.22) col*=.62;
-  if(hole>.97-.42*uDecay) col*=.35; bool rim=hole>.97-.42*uDecay;
-  float moss=fbm(w*.6+seed*31.)+(uOver-1.)*.55; if(moss>.42+.12*hash21(floor(w*6.))) { col=mix(vec3(.03,.05,.018),vec3(.06,.082,.028),hash21(floor(vWPos.xz*6.))); }
-  if(!rim&&snowAt(w+seed*40.,clamp(upward*1.25,0.,1.05))>.5) col=snowColour(w)*(.94+.1*step(.22,fract(t.y)));
-} else {
-  float u=vUv2.x, v=vUv2.y, len=vData.x, H=vData.y; vec2 q=vec2(u+seed*50.,v);
-  float stain=fbm(vec2(q.x*1.1,q.y*.16)); col*=.62+.6*stain; col*=.93+.12*hash21(floor(q*7.));
-  float bare=fbm(q*.42+seed*20.); if(bare>.9-.36*uDecay){ vec2 b=q*vec2(3.6,9.); b.x+=mod(floor(b.y),2.)*.5; vec2 f=fract(b); col=mix(vec3(.13,.05,.032),vec3(.2,.085,.05),hash21(floor(b)))*((f.x<.12||f.y<.2)?.55:1.); }
-  if(v<.7) col*=.62; if(v>H-.35&&v<H) col*=1.35; if(v>H-.5&&v<H-.35) col*=.55;
-  if(kind<.5&&v<H-.5&&v>0.){
-    float bays=max(1.,floor(len/2.7)), floors=max(1.,floor(H/3.2)); vec2 cs=vec2(len/bays,H/floors), id=floor(vec2(u,v)/cs), f=fract(vec2(u,v)/cs)*cs; f.x-=cs.x*.5;
-    float h=hash21(id+floor(seed*977.)); bool door=false; float lo=door?.05:.95, hi=door?2.5:2.55, hw=door?.62:.55;
-    if(f.y>hi+.05&&f.y<hi+.2&&abs(f.x)<hw+.2) col*=1.3; if(!door&&f.y>lo-.17&&f.y<lo&&abs(f.x)<hw+.17) col=uSnow>.15+.4*h?snowColour(q):col*1.4;
-    if(abs(f.x)<hw+.09&&f.y>lo-.05&&f.y<hi+.09){
-      col=vec3(.16,.145,.12)*(.7+.5*h);
-      if(abs(f.x)<hw&&f.y>lo&&f.y<hi){
-        if(door) col=mix(vec3(.06,.035,.022),vec3(.035,.05,.05),step(.1,h))*(abs(f.x)<.05?.4:1.);
-        else if(h>1.-.3*uDecay){ float pl=floor((f.y+f.x*.12)*4.5); col=vec3(.12,.08,.048)*(.6+.6*hash21(vec2(pl,h*99.))); if(fract((f.y+f.x*.12)*4.5)<.16) col*=.25; }
-        else { bool bar=abs(f.x)<.05||abs(f.y-lo-1.05)<.05; bool broken=hash21(id*3.+vec2(step(0.,f.x),step(lo+1.05,f.y))+seed)<.25+.6*uDecay;
-          col=bar?vec3(.13,.12,.1):broken?vec3(.006,.007,.009):mix(vec3(.02,.028,.034),uSky*.3,.45+.25*step(.5,fract(f.y*1.1+f.x))); }
-      } } }
-  if(kind>3.5&&v>.3&&v<H-.55){
-    float floors=max(1.,floor(H/3.7)), fh=H/floors, row=floor(v/fh), y=v-row*fh; bool glass=false; vec2 pane=vec2(0.); bool bar=false;
-    if(kind<4.5){ // office: bands of glass
-      float lo=row<.5?.35:1., hi=fh-.55, n=max(1.,floor(len/1.5)), cw=len/n; pane=vec2(floor(u/cw),row); float x=fract(u/cw)*cw; glass=y>lo&&y<hi&&u>.4&&u<len-.4; bar=x<.09||y<lo+.09||y>hi-.09||(row<.5&&abs(y-2.3)<.05); if(!glass&&y>=hi&&y<hi+.12) col*=1.3;
-    } else { // factory: tall windows made of many small panes
-      float n=max(1.,floor(len/4.6)), cw=len/n, x=fract(u/cw)*cw-cw*.5; glass=abs(x)<1.55&&y>.95&&y<fh-.5; vec2 g=vec2(x+1.55,y-.95)/vec2(.62,.68); pane=floor(g)+vec2(floor(u/cw)*7.,row*9.); bar=fract(g.x)<.15||fract(g.y)<.14; if(abs(x)>cw*.5-.28) col*=1.18; if(abs(x)<1.7&&y>.78&&y<=.95) col=uSnow>.2?snowColour(q):col*1.45;
-    }
-    if(glass){ float ph=hash21(pane+floor(seed*911.)); col=bar?vec3(.075,.078,.075):ph<.12+.62*uDecay?vec3(.006,.007,.009):ph>.95?vec3(.1,.07,.042):mix(vec3(.018,.03,.034),uSky*.34,.35+.4*step(.45,fract((y+u*.35)*.35))); }
-  }
-  // ivy climbs from the ground, thicker with overgrowth
-  float reach=uOver*uOver*24.*vnoise(vec2(q.x*.13,seed*77.))+uOver*2.*vnoise(vec2(q.x*.9,3.)); float edge=v+(fbm(q*.8)-.5)*5.;
-  vec2 lc=floor(q*5.5); float lh=hash21(lc); if(vData.y>3.&&edge<reach&&lh>1.-max(uLeaves,.3)+.12*uLeaves&&lh>.12+.5*smoothstep(reach-3.,reach,edge)){ leafy=1.; col=mix(vec3(.018,.036,.013),vec3(.055,.092,.026),lh*.75+.25*hash21(lc+5.)); col=mix(col,mix(vec3(.11,.022,.014),vec3(.17,.07,.02),hash21(lc+8.)),uAutumn*step(hash21(lc+2.),.85)); col=mix(col,vec3(.05,.036,.022),(1.-uLeaves)*(1.-uFresh)); }
-  // snow on ledges and drifted against the foot of the wall
-  float ledge=max(step(H-.5,v)*step(v,H-.36),0.); if(uSnow>.05&&v>0.&&(v<uSnow*.75*vnoise(vec2(q.x*.7,seed*9.))||(ledge>.5&&hash21(floor(q*5.))<uSnow))) { col=snowColour(q); leafy=0.; }
-}
-${DRAWN}if(!gl_FrontFacing) col=vec3(.022,.019,.017);
+if(!gl_FrontFacing) col=vec3(.022,.019,.017);
 if(!indoor) col*=1.-.25*uWet; diffuseColor.rgb=col;
 `
 const ATTRIBUTES = 'attribute vec2 aUv; attribute vec4 aData; attribute float aGroup; attribute float aStyle;\n', VARYINGS = 'varying vec2 vUv2; varying vec4 vData; varying float vGroup; varying float vStyle;\n'
@@ -294,7 +242,7 @@ function shadow<T extends THREE.Material>(m: T): T {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U)
     s.vertexShader = ATTRIBUTES + VARYINGS + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvUv2=aUv; vData=aData; vGroup=aGroup; vStyle=aStyle;')
-    s.fragmentShader = UNIFORMS + NOISE + PANE + VARYINGS + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(uArt<.5&&vData.w>6.5&&vData.w<7.5) discard;\n{ float k=vData.w>9.5?vData.w-10.:vData.w; if((vData.w<5.5||vData.w>9.5)&&vUv2.y<4.1) if(paneAt(k,vUv2.x,vUv2.y,vData.x,vData.y,vData.z)) discard; }')
+    s.fragmentShader = UNIFORMS + NOISE + PANE + VARYINGS + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float k=vData.w>9.5?vData.w-10.:vData.w; if((vData.w<5.5||vData.w>9.5)&&vUv2.y<4.1) if(paneAt(k,vUv2.x,vUv2.y,vData.x,vData.y,vData.z)) discard; }')
   }
   return m
 }
