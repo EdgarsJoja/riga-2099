@@ -1,0 +1,25 @@
+{
+  "name": "riga-2099-demo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "map:fetch": "node tools/fetch-osm.mjs",
+    "map:build": "node tools/build-map.mjs",
+    "simulate": "node tools/simulate.mjs",
+    "coop": "npm run build && node server/host.mjs"
+  },
+  "dependencies": {
+    "lil-gui": "^0.21.0",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
