@@ -5,7 +5,7 @@ import type { City } from './map'
 import type { Friend } from './link'
 import type { World } from './world'
 
-const PACKS = [0x7a3428, 0x3a5a7a, 0x8a7a34, 0x4a6b45]
+const PACKS = [0xe6c21f, 0xc9356f, 0x8468e0, 0xe08a3a]
 type Seen = { f: Friend; x: number; z: number; a: number; fig: ReturnType<typeof createFigure>; tag: HTMLElement; light?: THREE.SpotLight; reach: number; look: number }
 
 export function createFriends(city: City, onStep: (x: number, z: number, fast: boolean) => void) {
@@ -40,7 +40,7 @@ export type Friends = ReturnType<typeof createFriends>
 
 /** Bundles somebody dropped. */
 export function createPiles(city: City) {
-  const group = new THREE.Group(), meshes = new Map<number, THREE.Mesh>(), sack = new THREE.BoxGeometry(0.5, 0.32, 0.4), cloth = new THREE.MeshLambertMaterial({ color: 0x8a7a56, emissive: 0x8a7a56, emissiveIntensity: 0.05 })
+  const group = new THREE.Group(), meshes = new Map<number, THREE.Mesh>(), sack = new THREE.BoxGeometry(0.5, 0.32, 0.4), cloth = new THREE.MeshLambertMaterial({ color: 0x8a7a56, emissive: 0x8a7a56, emissiveIntensity: 0.05 }); cloth.defines = { FIGURE: '' }
   const update = (w: World) => {
     for (const [id, m] of meshes) if (!w.piles.has(id)) { group.remove(m); meshes.delete(id) }
     for (const p of w.piles.values()) if (!meshes.has(p.id)) { const m = new THREE.Mesh(sack, cloth); m.position.set(p.x, city.height(p.x, p.z) + 0.15, p.z); m.rotation.y = p.id; m.castShadow = m.receiveShadow = true; meshes.set(p.id, m); group.add(m) }

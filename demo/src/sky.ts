@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { settings } from './settings'
 import { U } from './glsl'
+import { beat } from './art'
 import type { Lamp } from './props'
 import type { Fire } from './fires'
 import type { Sound } from './sound'
@@ -21,7 +22,7 @@ export class Sky {
   lamps = Array.from({ length: POOL }, () => new THREE.SpotLight(0xffb163, 0, 17, 1.12, 0.6, 1.4)); fire = new THREE.PointLight(0xff7a2a, 0, 22, 1.5)
   aura = new THREE.PointLight(0xa9b4c8, 0, 5, 1.2) // eyes used to the dark: the player and the ground close by
   fogColour = new THREE.Color(); night = 0; flash = 0
-  glows = Array.from({ length: POOL + 1 }, () => new THREE.Vector4()); glowColours = Array.from({ length: POOL + 1 }, () => new THREE.Vector3())
+  glows = U.uGlow.value; glowColours = U.uGlowCol.value
   private pulses: { at: number; power: number; fade: number }[] = []; private next = 4; private assigned: (Lamp | null)[] = Array(POOL).fill(null); private frame = 0
 
   constructor(scene: THREE.Scene, private working: Lamp[], private fires: Fire[], private sound: Sound) {
@@ -86,6 +87,7 @@ export class Sky {
       this.glows[i].set(light.position.x, light.position.y - 0.6, light.position.z, 2.6); this.glowColours[i].set(1, 0.6, 0.28).multiplyScalar(p * 0.4)
     })
     const f = this.fires.filter((p) => p.fuel > 0).map((p) => ({ p, d: Math.hypot(p.x - focus.x, p.z - focus.z) })).sort((a, b) => a.d - b.d)[0], g = POOL
+    t = beat(t)
     if (f && f.d < 60) {
       const flick = Math.min(1, 0.35 + f.p.fuel) * (f.p.stove ? 0.45 : 1) * (0.82 + Math.sin(t * 11) * 0.08 + Math.sin(t * 27.7) * 0.06 + Math.sin(t * 5.3) * 0.07)
       this.fire.position.set(f.p.x + Math.sin(t * 9) * 0.05, f.p.y + (f.p.stove ? 0.6 : 0.85), f.p.z + Math.cos(t * 8) * 0.05); this.fire.intensity = 48 * flick; this.fire.shadow.needsUpdate = this.frame % 2 === 0

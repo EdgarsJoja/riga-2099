@@ -7,7 +7,7 @@ import { FADED, pickWeather, SEASON_NAMES, SEASONS, seasonOf, snowShare, type Se
 export const DEFAULTS = {
   hour: 21.6, day: 200, timeSpeed: 0.02,
   season: 'Summer' as Season, weather: 'Thundery rain', changing: false,
-  pixelSize: 3, viewHeight: 32, pitch: 42, palette: 'Dusk', dither: 0.35, outline: 0.45, exposure: 1.15, nightDark: 1, nightGlow: 0.5,
+  style: 'Drawn', pixelSize: 3, viewHeight: 32, pitch: 42, palette: 'Dusk', dither: 0.35, outline: 0.45, exposure: 1.15, nightDark: 1, nightGlow: 0.5,
   temperature: 17, rain: 0.35, cloud: 0.6, storm: 0.3, fog: 0.3, wind: 0.5, snow: 0, flash: 0.8,
   overgrowth: 0.65, decay: 0.5, waterLevel: 0.9,
   cutaway: 9, hideRooms: true, volume: 0.5,
@@ -25,6 +25,7 @@ function load(): Settings {
   const list = SEASONS[s.season as Season]?.weather ?? SEASONS.Summer.weather, name = q.get('weather')
   if (season || name || q.has('day')) { s.weather = name && name in list ? name : Object.keys(list)[0]; for (const k of FADED) s[k] = list[s.weather][k] }
   for (const [k, v] of q) if (k in DEFAULTS && k !== 'season' && k !== 'weather') s[k] = typeof s[k] === 'number' ? Number(v) : typeof s[k] === 'boolean' ? v === 'true' || v === '1' : v
+  if (s.style !== 'Speckled') s.style = 'Drawn'
   if (!(String(s.palette) in PALETTES)) s.palette = DEFAULTS.palette
   if (!(String(s.season) in SEASONS)) s.season = DEFAULTS.season
   if (!(String(s.weather) in SEASONS[s.season as Season].weather)) s.weather = Object.keys(SEASONS[s.season as Season].weather)[0]
@@ -80,6 +81,7 @@ export function createPanel(onStrike: () => void) {
   w.add(settings, 'flash', 0, 1, 0.01).name('flash brightness')
   w.add(settings, 'volume', 0, 1, 0.01)
   const p = gui.addFolder('Picture')
+  p.add(settings, 'style', ['Drawn', 'Speckled']).name('art style (P)').listen()
   p.add(settings, 'pixelSize', 1, 8, 1).name('pixel size')
   p.add(settings, 'viewHeight', 12, 70, 1).name('view height (m)').listen()
   p.add(settings, 'pitch', 25, 65, 1).name('camera angle')

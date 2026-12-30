@@ -2,7 +2,7 @@
 
 A dark pixel-art survival game set in Riga, Latvia, long after the people left and nature moved back in. The streets and buildings follow the real city, using OpenStreetMap data. Explore, find food and firewood, and live through the night, alone or with friends.
 
-![A courtyard in Old Riga, with ivy climbing the houses and the wall of St. Peter's Church behind](docs/screenshots/old-riga.png)
+![Town Hall Square in evening light, with the stepped gable and clock of the House of the Blackheads](docs/screenshots/blackheads.png)
 
 This is an early browser demo with two areas: **Old Riga**, about 730 × 600 m around Town Hall Square, and **Teika**, about 910 × 820 m around Unijas iela. The plan for the full game is in [GAME.md](GAME.md).
 
@@ -26,6 +26,7 @@ Open the address it prints and choose **Survive**, or **Just look around** to ex
 | Hold V | Sleep |
 | I, F | Bag, flashlight |
 | Q, E, mouse wheel | Turn the camera, zoom |
+| P | Switch between the two art styles |
 
 Pale steps mark the doors.
 
@@ -34,6 +35,10 @@ Pale steps mark the doors.
 ![Sitting by a fire inside a dark building, with the bag open and bars for warmth, food, rest and health](docs/screenshots/survive.png)
 
 Cold is the main threat. Rain, wind and wet clothes wear you down; shelter, fire, a coat or a blanket keep you alive. Nights are nearly black, and the flashlight battery runs down. Death is permanent.
+
+![Windows glowing at night in winter, lit by a fire inside the house](docs/screenshots/windows.png)
+
+A fire indoors lights up the windows, and its smoke leaves through the chimney.
 
 ## Play together
 
@@ -47,6 +52,8 @@ Two to four players on the same network can share a world:
 It prints an address for your friends to open. Everyone picks the same area and chooses **Play together**. There is no password or encryption, so use it only on a network you trust.
 
 ## The city
+
+![A courtyard in Old Riga, with ivy on the houses and the wall of St. Peter's Church behind](docs/screenshots/old-riga.png)
 
 Every building has an enterable ground floor with generated rooms and furniture. You only see what is in your line of sight.
 
@@ -66,7 +73,8 @@ Sound is generated too: footsteps change with the surface, and owls and distant 
 ## What is real and what is not
 
 - **Real:** streets, building outlines, railways and water, plus building heights and trees where OpenStreetMap has them.
-- **Invented:** interiors, doors, facades, missing heights, extra trees, and all the damage.
+- **Partly real:** the House of the Blackheads has its real outline and height; its gable, clock and ornaments are a simplified version.
+- **Invented:** interiors, doors, other facades, missing heights, extra trees, and all the damage.
 
 ## Status
 

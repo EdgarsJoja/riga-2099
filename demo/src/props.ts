@@ -10,7 +10,12 @@ const cube = (w: number, h: number, d: number, x: number, y: number, z: number, 
 const rusty = () => patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { colour: `
   float ru=fbm(vWPos.xz*1.7+vWPos.y*2.); if(ru>.62-.2*uDecay) diffuseColor.rgb=mix(vec3(.1,.04,.018),vec3(.16,.07,.03),hash21(floor(vWPos.xz*9.)+floor(vWPos.y*9.)));
   if(fbm(vWPos.xz*1.1+30.)+(uOver-1.)*.5>.5&&hash21(floor(vWPos.xz*7.))>.25) diffuseColor.rgb=mix(vec3(.07,.055,.03),vec3(.035,.06,.02),uGrass);
-  if((vec4(normalize(vNormal),0.)*viewMatrix).y>.6&&snowAt(vWPos.xz,1.1)>.5) diffuseColor.rgb=snowColour(vWPos.xz); diffuseColor.rgb*=1.-.25*uWet;` })
+  if((vec4(normalize(vNormal),0.)*viewMatrix).y>.6&&snowAt(vWPos.xz,1.1)>.5) diffuseColor.rgb=snowColour(vWPos.xz); if(uArt>.5){ // whole patches of rust, moss and snow instead of dots
+    vec3 b=vColor.rgb; float up=(vec4(normalize(vNormal),0.)*viewMatrix).y; float k=fbm(vWPos.xz*.9+vWPos.y*1.1+5.);
+    if(k>.58-.2*uDecay) b=vec3(.15,.062,.026)*(vnoise(vWPos.xz*3.+vWPos.y*3.)>.6?1.3:1.); if(k>.555-.2*uDecay&&k<=.58-.2*uDecay) b*=.55;
+    if(up>.3&&fbm(vWPos.xz*.7+30.)+(uOver-1.)*.5>.38) b=mix(vec3(.1,.08,.045),vec3(.05,.085,.03),uGrass)*(vnoise(vWPos.xz*2.5)>.55?1.25:1.);
+    if(up>.6&&uSnow>.12+.3*vnoise(vWPos.xz*1.3)) b=snowColour(vWPos.xz); diffuseColor.rgb=b; }
+  diffuseColor.rgb*=1.-.25*uWet;` })
 
 export type Lamp = { x: number; y: number; z: number; flicker: number }
 export function createProps(city: City, fires: P2[], spawn: P2) {

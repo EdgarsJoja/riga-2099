@@ -66,6 +66,17 @@ Everything is generated in `src/sound.ts`; there are no audio files. Sound start
 - Birds by season and hour, gulls in Old Riga, owls and distant wolves at night. The wolves are only heard: there are no animals in the world yet.
 - Old buildings creak, drip and rustle. Heartbeat, shivering, stomach and breath warn about the player's condition.
 
+## Art style
+
+`style` is "Drawn" by default. P switches to the older "Speckled" look, to compare them on the same scene.
+
+- Surfaces use 15 small tiles (32 x 32 pixels for 4 x 4 m), drawn in code in `src/art.ts`. Their detail shows only in patches, so most of a surface stays calm.
+- Light falls in steps, with cooler shadows and warmer light. This is one change to a three.js shader part, so it covers every material.
+- Edges get a dark line behind them and a light line towards the sun. People and dropped bundles are marked in the alpha channel, so they always get an outline.
+- People, flames and plants move ten times per second; the camera stays smooth.
+- Each building has a wall type: plaster, brick, timber, Art Nouveau, concrete panels, stone, or the House of the Blackheads. Cornices, stepped gables and chimneys are real geometry. Wall colours and these types are chosen when the map loads, so "Speckled" also has the new wall colours.
+- `src/air.ts` draws smoke, embers and breath (below 7 °C).
+
 ## Areas
 
 Choose the area at the top of the panel or with `?area=`. The last one is remembered. Areas are listed in `areas.json`:
@@ -125,6 +136,7 @@ Every building has an enterable ground floor. Pale steps mark the doors.
 | `src/fires.ts` | Campfires and stoves |
 | `src/seasons.ts` | Season and weather tables, plant calendar |
 | `src/sky.ts`, `weather.ts` | Sun, moon, lamps, lightning, rain, snow |
+| `src/art.ts`, `air.ts` | Drawn tiles, stepped light; smoke, embers, breath |
 | `src/pixel.ts`, `palettes.ts` | Camera, pixel filter, fog, palettes |
 | `src/settings.ts` | All look settings and their defaults |
 

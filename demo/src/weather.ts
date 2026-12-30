@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { settings } from './settings'
 import { NOISE, U } from './glsl'
+import { overlay } from './art'
 
 const FALL = /* glsl */ `uniform float uTime,uAmount,uWind; uniform vec3 uFocus,uBox; uniform sampler2D uRoofs; uniform vec2 uExtent; uniform float uIn; uniform vec3 uPlayer;
 // Nothing falls below a roof, or across the view of the rooms while the player is indoors.
@@ -26,7 +27,7 @@ export function createRain() {
       vA=.42-.3*e; gl_Position=order<uAmount&&!dry?projectionMatrix*viewMatrix*vec4(p,1.):vec4(2.,2.,2.,1.); }`,
     fragmentShader: 'uniform vec3 uSky; varying float vA; void main(){ gl_FragColor=vec4(uSky*1.3+vec3(.03,.035,.045),vA); }',
   })
-  return falling(new THREE.LineSegments(g, m), m)
+  return falling(new THREE.LineSegments(g, overlay(m)), m)
 }
 
 /** Slow flakes that swirl on the wind: snow, or leaves in autumn. */
@@ -42,7 +43,7 @@ export function createFlakes(kind: 'snow' | 'leaves') {
       p=wrap(p); gl_Position=aSeed<uAmount&&!sheltered(p)?projectionMatrix*viewMatrix*vec4(p,1.):vec4(2.,2.,2.,1.); gl_PointSize=${kind === 'snow' ? 's>.8?2.:1.' : '2.'}; }`,
     fragmentShader: kind === 'snow' ? 'uniform vec3 uSky; varying float vS; void main(){ gl_FragColor=vec4(uSky*(1.1+.5*vS)+vec3(.05,.055,.065),.85); }' : 'uniform vec3 uSky; varying float vS; void main(){ gl_FragColor=vec4(uSky*mix(vec3(.75,.28,.08),vec3(.9,.6,.12),vS),1.); }',
   })
-  return falling(new THREE.Points(g, m), m)
+  return falling(new THREE.Points(g, overlay(m)), m)
 }
 
 /** Tracks in the snow. New snow slowly fills them. */

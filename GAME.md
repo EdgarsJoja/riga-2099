@@ -114,7 +114,9 @@ Area: about 730x600 m of Old Riga, including Town Hall Square, St. Peter's and t
 - [ ] Interiors stage 3 (Godot): stairs, upper floors, roofs, cellars
 - [x] Generated sound: footsteps by surface, weather, fire, handling things, birds and wolves by hour and season, buildings, body
 - [ ] Agree on the look: palette, pixel size, camera angle, darkness
-- [ ] One hand-made landmark (House of the Blackheads)
+- [x] Drawn art style: calm surfaces, stepped light, outlines, facade types, smoke and window glow (P compares it with the old one)
+- [x] First landmark: a simplified House of the Blackheads
+- [ ] Give St. Peter's spire and other landmarks the same treatment
 - [ ] Wildlife
 
 Leave out for now: upper floors, the full city, building structures, characters other than the players.

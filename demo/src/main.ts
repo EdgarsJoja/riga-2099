@@ -18,10 +18,13 @@ import { PixelView } from './pixel'
 import { createPanel, settings, updateWeather } from './settings'
 import { U } from './glsl'
 import { area } from './area'
+import { beat, setupArt } from './art'
+import { createAir } from './air'
 
 const status = document.getElementById('status')!
 
 async function start() {
+  setupArt()
   const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('view') as HTMLCanvasElement, antialias: false, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   const city = await loadCity(), scene = new THREE.Scene(); scene.background = new THREE.Color(0x020304)
@@ -31,10 +34,10 @@ async function start() {
   const fires: P2[] = area.fires.map(([x, z], i) => city.free(x, z, i ? 2.5 : 3))
   const ground = createGround(city), props = createProps(city, fires, spawn), sound = new Sound()
   const plants = createPlants(city, [{ x: spawn[0], z: spawn[1], r: 3 }, ...fires.map(([x, z]) => ({ x, z, r: 2.2 }))])
-  const rooms = createRooms(city), sight = createSight(city)
+  const { group: houses, chimneys } = createBuildings(city), air = createAir(city, chimneys), rooms = createRooms(city), sight = createSight(city)
   const campfires = createFires(city); for (const [x, z] of fires) campfires.add(x, z, Infinity)
   const player = new Player(city, spawn), rain = createRain(), snow = createFlakes('snow'), leaves = createFlakes('leaves'), prints = createFootprints(), drift = new THREE.Vector3()
-  scene.add(ground.group, createBuildings(city), rooms.group, plants, props.group, campfires.group, player.body, player.torch, player.torch.target, rain.object, snow.object, leaves.object, prints.mesh)
+  scene.add(ground.group, houses, air.points, rooms.group, plants, props.group, campfires.group, player.body, player.torch, player.torch.target, rain.object, snow.object, leaves.object, prints.mesh)
   const sky = new Sky(scene, props.working, campfires.list, sound), view = new PixelView(renderer, sky)
 
   // Where sounds come from: how loud, and on which side of the screen.
@@ -50,6 +53,7 @@ async function start() {
     if ((e.target as HTMLElement).tagName === 'INPUT' || e.repeat) return
     if (e.code === 'KeyQ') view.yaw -= Math.PI / 2
     if (e.code === 'KeyE') view.yaw += Math.PI / 2
+    if (e.code === 'KeyP') settings.style = settings.style === 'Drawn' ? 'Speckled' : 'Drawn'
     if (e.code === 'KeyL') sky.strike(time, focus)
     if (e.code === 'KeyH') { const hide = gui.domElement.style.display !== 'none'; gui.domElement.style.display = hide ? 'none' : ''; document.body.classList.toggle('bare', hide) } // the map credit always stays
   })
@@ -81,9 +85,10 @@ async function start() {
     indoors += ((home ? 1 : 0) - indoors) * (1 - Math.exp(-dt * 10)); if (Math.abs((home ? 1 : 0) - indoors) < 0.01) indoors = home ? 1 : 0; U.uIn.value = indoors * 1.05
     sight.update(player.pos.x, player.pos.z, dt); game.update(dt, hours)
     if (!folded && game.mode === 'play') { folded = true; gui.close() } // the look panel only gets in the way of a run
-    U.uTime.value = time; U.uPlayer.value.copy(player.pos); U.uCut.value = cut; U.uOver.value = settings.overgrowth; U.uDecay.value = settings.decay; U.uWet.value = wet; U.uRain.value = rainfall; U.uSnow.value = settings.snow; U.uIce.value = ice; U.uLeaves.value = plant.leaves; U.uFresh.value = plant.fresh; U.uAutumn.value = plant.autumn; U.uGrass.value = plant.grass; U.uLitter.value = plant.litter; U.uWind.value = settings.wind; U.uLevel.value = settings.waterLevel
+    U.uArt.value = settings.style === 'Drawn' ? 1 : 0; U.uTime.value = time; U.uPlayer.value.copy(player.pos); U.uCut.value = cut; U.uOver.value = settings.overgrowth; U.uDecay.value = settings.decay; U.uWet.value = wet; U.uRain.value = rainfall; U.uSnow.value = settings.snow; U.uIce.value = ice; U.uLeaves.value = plant.leaves; U.uFresh.value = plant.fresh; U.uAutumn.value = plant.autumn; U.uGrass.value = plant.grass; U.uLitter.value = plant.litter; U.uWind.value = settings.wind; U.uLevel.value = settings.waterLevel
     ground.water.position.y = settings.waterLevel
-    sky.update(time, dt, focus); props.animate(sky.night); campfires.animate(time); rain.update(focus, rainfall, drift); snow.update(focus, snowfall, drift); leaves.update(focus, plant.autumn * plant.leaves * (0.25 + settings.wind), drift); prints.update(player.pos, dt, snowfall, !!home); listen(dt, rainfall, !!home)
+    sky.update(time, dt, focus); props.animate(sky.night); campfires.animate(beat(time)); rain.update(focus, rainfall, drift); snow.update(focus, snowfall, drift); leaves.update(focus, plant.autumn * plant.leaves * (0.25 + settings.wind), drift); prints.update(player.pos, dt, snowfall, !!home); listen(dt, rainfall, !!home)
+    air.update(dt, focus, campfires.list, home?.group, [{ x: player.pos.x, y: player.pos.y, z: player.pos.z, a: player.body.rotation.y, speed: player.speed }, ...friends.list.filter((o) => o.fig.body.visible && o.f.m !== 'dead').map((o) => ({ x: o.x, y: o.fig.body.position.y, z: o.z, a: o.a, speed: o.f.s }))])
     friends.update(dt, view.camera, sight.clear); view.render(scene)
     if (now - shown > 250) { shown = now; const h = Math.floor(settings.hour), m = Math.floor((settings.hour % 1) * 60); status.textContent = `Riga 2099, ${area.name}  ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}  ${settings.season}, ${settings.weather.toLowerCase()}, ${settings.temperature.toFixed(0)} °C${home ? '  indoors' : ''}  ${fps.toFixed(0)} fps` }
     requestAnimationFrame(frame)
