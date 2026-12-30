@@ -58,14 +58,18 @@ Every building has an enterable ground floor with generated rooms and furniture.
 
 | | |
 | --- | --- |
-| ![Rows of pews inside St. Peter's Church](docs/screenshots/church-inside.png) St. Peter's Church | ![Machines in a factory hall in Teika](docs/screenshots/factory-inside.png) A factory in Teika |
+| ![Rows of pews inside St. Peter's Church](docs/screenshots/church-inside.png) St. Peter's Church | ![Afternoon sun falling through the windows of a factory hall in Teika](docs/screenshots/factory-inside.png) A factory in Teika |
 
 Four seasons, each with its own weather, plants, snow and ice:
 
 | | |
 | --- | --- |
 | ![Overgrown cobbles on Town Hall Square in summer](docs/screenshots/summer.png) Summer | ![Red and orange trees between buildings in autumn](docs/screenshots/autumn.png) Autumn |
-| ![Snow falling on Town Hall Square in winter](docs/screenshots/winter.png) Winter | ![Lightning lighting up abandoned cars and trees at night](docs/screenshots/storm.png) Thunderstorm |
+| ![Snow falling on Town Hall Square in winter](docs/screenshots/winter.png) Winter | ![A lightning bolt striking beside Town Hall Square at night](docs/screenshots/storm.png) Thunderstorm |
+
+![A flashlight beam and the halos of a lamp and a campfire in dense fog](docs/screenshots/fog.png)
+
+Light hangs in the air: flashlight beams show in fog, rain and snow, and low sun falls through broken windows into dusty rooms. Grass bends where you walk, snow keeps your trail, gusts carry leaves along the streets, and frost creeps over the screen as you get cold. Crows fly up when you come close, and sometimes a pair of eyes looks back from the dark.
 
 Sound is generated too: footsteps change with the surface, and owls and distant wolves call at night.
 
@@ -77,7 +81,7 @@ Sound is generated too: footsteps change with the surface, and owls and distant 
 
 ## Status
 
-Not in yet: hunting and animals, saving, upper floors, and playing over the internet. A run is lost when you reload the page, or in co-op when the server stops.
+Not in yet: hunting (crows, bats and other small life are only for show), saving, upper floors, and playing over the internet. A run is lost when you reload the page, or in co-op when the server stops.
 
 ## More
 

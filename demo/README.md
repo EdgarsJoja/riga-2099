@@ -63,7 +63,7 @@ Everything is generated in `src/sound.ts`; there are no audio files. Sound start
 
 - Footsteps depend on the surface: planks, tiles, stone, asphalt, grass, snow, water, ice, and fallen leaves on top.
 - Rain, wind, water and fire are continuous, get quieter with distance, and come from the correct side. Indoors the outside is muffled, rain drums overhead, wind howls, and large halls echo.
-- Birds by season and hour, gulls in Old Riga, owls and distant wolves at night. The wolves are only heard: there are no animals in the world yet.
+- Birds by season and hour, gulls in Old Riga, owls and distant wolves at night. The wolves are only heard. Crows call and flap when they fly up.
 - Old buildings creak, drip and rustle. Heartbeat, shivering, stomach and breath warn about the player's condition.
 
 ## Art style
@@ -74,6 +74,15 @@ Everything is generated in `src/sound.ts`; there are no audio files. Sound start
 - People, flames and plants move ten times per second; the camera stays smooth.
 - Each building has a wall type: plaster, brick, timber, Art Nouveau, concrete panels, stone, or the House of the Blackheads. Cornices, stepped gables and chimneys are real geometry.
 - `src/air.ts` draws smoke, embers and breath (below 7 °C).
+
+## Effects
+
+- **Light in the air:** `src/pixel.ts` follows each view line through the air and adds sunlight (from the shadow map) and flashlight beams, more in fog, rain, snow and dusty rooms. Lamps and fires get halos. Clouds cast moving shadows. "light in the air" in the panel or `?beams=0` changes the strength of beams, shafts and halos.
+- **Traces:** `src/wear.ts` keeps a 64 x 64 m map around the player of flattened grass and trodden snow. Trails stay until new snow fills them or it thaws; footprints fade after about 15 minutes. Traces are not sent in co-op, but friends' steps near you leave them too.
+- **Particles:** `src/air.ts` also draws dust, wood chips, sparks, splashes and leaves.
+- **Weather:** rain splashes on roofs and streets, eaves drip in rain and thaw, gusts run through grass, leaves and snow. About one lightning strike in five shows its bolt close by.
+- **Frost** grows from the screen edges when warmth falls below 45.
+- **Life:** `src/life.ts` has crows by day, bats at dusk, moths at lamps on mild dry nights, fireflies from late May to early August, and eyes in the flashlight beam. They are only for show, and in co-op each player sees their own.
 
 ## Areas
 
@@ -135,7 +144,8 @@ Every building has an enterable ground floor. Pale steps mark the doors.
 | `src/seasons.ts` | Season and weather tables, plant calendar |
 | `src/sky.ts`, `weather.ts` | Sun, moon, lamps, lightning, rain, snow |
 | `src/art.ts`, `air.ts` | Drawn tiles, stepped light; smoke, embers, breath |
-| `src/pixel.ts`, `palettes.ts` | Camera, pixel filter, fog, palettes |
+| `src/wear.ts`, `life.ts` | Flattened grass and snow trails; crows, bats, moths, fireflies, eyes |
+| `src/pixel.ts`, `palettes.ts` | Camera, pixel filter, fog, beams, halos, frost, palettes |
 | `src/settings.ts` | All look settings and their defaults |
 
 The map files do not depend on the browser code: metres, x = east, z = south, origin in the centre of the area.

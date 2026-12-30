@@ -28,7 +28,8 @@ if(indoors>.5){ float ty=cellv.r; vec2 e=vec2(cos(cellv.g*6.28),sin(cellv.g*6.28
   if(fall>.5+.3*vnoise(w*1.4)) col=mix(vec3(.12,.055,.02),vec3(.185,.1,.028),step(.5,vnoise(w*.9+3.)))*ink(12.,w,.75)*mix(.5,1.,uAutumn);
   col=mix(col,vec3(.03,.034,.026),steps(under,3.)); col*=1.-.36*uWet; puddle=smoothstep(.45,.5,puddle);
   if(puddle>.5) col=uSky*.2+col*.3; col*=1.-.55*steps(m.a,3.);
-  if(snowy){ col=snowColour(w)*(1.-.3*steps(m.a,3.)); puddle=0.; } else if(snowAt(w+.18,trodden)>.5&&under<.1) col*=.7;
+  if(snowy){ col=snowColour(w)*(1.-.3*steps(m.a,3.)); float trail=worn(w).a; if(trail>.45) col*=vec3(.615,.672,.745); else if(trail>.12) col*=1.12; // trodden, with a raised edge
+    float blow=vnoise(vec2(dot(w-uDrift*2.2,vec2(.92,.39))*.22,dot(w,vec2(-.39,.92))*1.7)); if(blow>.7&&gustAt(w)>.3&&uSnow>.3&&trail<.3) col*=1.2; } else { if(snowAt(w+.18,trodden)>.5&&under<.1) col*=.7; if(green>.55&&gustAt(w)>.5) col*=1.14; col=mix(col,vec3(.2,.23,.26),min(1.,drops(w)*(green>.55?.35:.8)+(puddle>.5?rings(w):0.))); }
 }
 diffuseColor.rgb=col;
 `
@@ -48,12 +49,13 @@ vec3 col;
 float ice=step(.0,uIce*1.5-.25-smoothstep(.2,4.5,depth)*.55-fbm(w*.09+5.)*.5); float alpha=mix(.5,.95,smoothstep(0.,1.1,depth));
 if(ice>.5){ float cr=abs(vnoise(w*.35+vnoise(w*1.1)*1.2)-.5), cr2=abs(vnoise(w*.8+31.)-.5); col=mix(vec3(.075,.105,.12),vec3(.13,.165,.18),fbm(w*.6)); if(cr<.014) col=vec3(.24,.28,.3); else if(cr2<.01) col=vec3(.04,.06,.07); if(snowAt(w,.52)>.5) col=snowColour(w)*.92; alpha=.97; }
 if(ice<.5){ float band=steps(wob,4.); col=mix(vec3(.034,.05,.048),vec3(.014,.027,.036),steps(smoothstep(0.,1.6,depth),3.)); col=mix(col,uSky*.35,band>.7?.6:band>.45?.36:.22); if(fbm(w*.28+uTime*.01)+uOver*.12-.05*smoothstep(1.,3.,depth)>.64) col=vec3(.05,.08,.024)*ink(12.,w,.35); if(depth<.06+.05*wob) col=vec3(.12,.13,.12); }
+if(ice<.5) col=mix(col,uSky*.7+.06,min(1.,rings(w)+drops(w)*.6));
 diffuseColor=vec4(col,alpha);
 `
 const WATER_NORMAL = /* glsl */ `
 { vec2 q=vWPos.xz; float t=floor(uTime*10.)/10.*(.5+uWind); float e=.15;
   #define WV(p) (vnoise((p)*1.1+vec2(t,t*.4))+vnoise((p)*2.9-vec2(t*.7,t))*.5)
-  float a=WV(q); vec2 g=vec2(WV(q+vec2(e,0))-a,WV(q+vec2(0,e))-a)*(1.1+uWind)*(1.-.93*ice); if(ice<.5) totalEmissiveRadiance+=mirrored(vWPos,g*.25);
+  float a=WV(q); vec2 g=vec2(WV(q+vec2(e,0))-a,WV(q+vec2(0,e))-a)*(.3+.35*uWind)*(1.-.93*ice); if(ice<.5) totalEmissiveRadiance+=mirrored(vWPos,g*.25);
   normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz); }
 `
 

@@ -94,6 +94,8 @@ export class Sound {
       case 'wear': for (let i = 0; i < 4; i++) h(i * 0.14, { f: rnd(800, 1500), q: 0.6, len: 0.22, gain: 0.16, attack: 0.08 }); break
       case 'click': h(0, { f: 2600, q: 4, len: 0.025, gain: 0.35 }); h(0.05, { f: 1700, q: 4, len: 0.025, gain: 0.22 }); break
       case 'whistle': n(0, { f: 1500, via: 2300, to: 2150, len: 0.35, gain: 0.11, attack: 0.04 }); n(0.42, { f: 1700, via: 2500, to: 1500, len: 0.5, gain: 0.11, attack: 0.04 }); break
+      case 'flap': for (let i = 0; i < 9; i++) h(i * 0.085 + rnd(0, 0.02), { f: rnd(500, 900), q: 0.7, len: 0.06, gain: 0.2 * (1 - i / 11), attack: 0.02 }); break
+      case 'rustle': for (let i = 0; i < 9; i++) h(i * 0.06 + rnd(0, 0.03), { f: rnd(2600, 4600), q: 0.8, len: 0.09, gain: 0.16 * (1 - i / 12), attack: 0.02 }); break
       // the body
       case 'heart': n(0, { f: 62, to: 40, len: 0.14, gain: 0.55 }); n(0.24, { f: 54, to: 36, len: 0.16, gain: 0.4 }); break
       case 'shiver': for (let i = 0; i < 6; i++) h(i * 0.075, { f: 1500, q: 1.2, len: 0.06, gain: 0.09, attack: 0.02 }); break

@@ -7,7 +7,7 @@ import { FADED, pickWeather, SEASON_NAMES, SEASONS, seasonOf, snowShare, type Se
 export const DEFAULTS = {
   hour: 21.6, day: 200, timeSpeed: 0.02,
   season: 'Summer' as Season, weather: 'Thundery rain', changing: false,
-  pixelSize: 3, viewHeight: 32, pitch: 42, palette: 'Dusk', dither: 0.35, outline: 0.45, exposure: 1.15, nightDark: 1, nightGlow: 0.5,
+  pixelSize: 3, viewHeight: 32, pitch: 42, palette: 'Dusk', dither: 0.35, outline: 0.45, beams: 0.6, exposure: 1.15, nightDark: 1, nightGlow: 0.5,
   temperature: 17, rain: 0.35, cloud: 0.6, storm: 0.3, fog: 0.3, wind: 0.5, snow: 0, flash: 0.8,
   overgrowth: 0.65, decay: 0.5, waterLevel: 0.9,
   cutaway: 9, hideRooms: true, volume: 0.5,
@@ -86,6 +86,7 @@ export function createPanel(onStrike: () => void) {
   p.add(settings, 'palette', Object.keys(PALETTES))
   p.add(settings, 'dither', 0, 1, 0.01)
   p.add(settings, 'outline', 0, 1, 0.01)
+  p.add(settings, 'beams', 0, 1, 0.01).name('light in the air')
   p.add(settings, 'exposure', 0.3, 3, 0.01)
   p.add(settings, 'nightDark', 0, 1, 0.01).name('night darkness')
   p.add(settings, 'nightGlow', 0, 1, 0.01).name('glow around player')

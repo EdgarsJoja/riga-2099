@@ -20,15 +20,14 @@ canvas#view{display:block;width:100vw;height:100vh;image-rendering:pixelated;cur
 #message{left:0;right:0;top:17%;text-align:center;font-size:15px;transition:opacity .6s;opacity:0}
 #bag{left:12px;bottom:150px;width:270px;background:#0d1011e6;border:1px solid #3a403d;padding:8px 10px;box-sizing:border-box}
 #bag header{display:flex;justify-content:space-between;margin-bottom:6px;color:#8f968a}#items div{display:flex;gap:6px;align-items:center;margin:3px 0}#items span{flex:1}
-#sleep,#chill{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s}#sleep{background:#020304}.tag{transform:translate(-50%,-100%);font-size:12px}.need-help{color:#f08a5a}#screen label{display:flex;gap:10px;align-items:center}#screen input{font:inherit;color:#e8e4d4;background:#14181a;border:1px solid #4d5450;padding:5px 9px;width:11em}
-#chill{box-shadow:inset 0 0 180px 40px #7fa6c8}
+#sleep{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s}#sleep{background:#020304}.tag{transform:translate(-50%,-100%);font-size:12px}.need-help{color:#f08a5a}#screen label{display:flex;gap:10px;align-items:center}#screen input{font:inherit;color:#e8e4d4;background:#14181a;border:1px solid #4d5450;padding:5px 9px;width:11em}
 #screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#050709c4;color:#c9cfc4;font:15px/1.6 ui-monospace,monospace;text-align:center;padding:20px}
 #title{font-size:34px;line-height:1.2;margin:0;font-weight:400;color:#e8e4d4}#text{margin:0;max-width:34em}#buttons{display:flex;gap:12px;margin-top:8px}#buttons button{padding:8px 18px}
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="chill"></div><div id="sleep"></div>
+<div id="sleep"></div>
 <div class="hud" id="status">Loading Riga…</div>
 <div class="hud" id="help">WASD walk · Shift run · mouse aim · F flashlight · wheel zoom · Q/E turn camera · L lightning · H hide interface</div>
 <div class="hud" id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>

@@ -47,5 +47,7 @@ export function createSight(city: City) {
   }
   /** Is there a straight line from the player to a point, without walls? */
   const clear = (x: number, z: number) => { if (!settings.hideRooms) return true; const dx = x - lx, dz = z - lz, i = Math.round((Math.atan2(dz, dx) * RAYS) / (2 * Math.PI)); return Math.hypot(dx, dz) < far[(i + RAYS) % RAYS] + 0.15 }
-  return { update, far, clear }
+  /** Metres to the first wall in the direction of a figure's turn. */
+  const ahead = (turn: number) => settings.hideRooms ? far[((Math.round((-turn * RAYS) / (2 * Math.PI)) % RAYS) + RAYS) % RAYS] : RANGE
+  return { update, far, clear, ahead }
 }

@@ -49,7 +49,7 @@ function clip(p: P2[], side: (q: P2) => number): P2[] {
   return out
 }
 
-function addBuilding(ch: Chunk, b: Building, city: City, chimneys: Map<number, THREE.Vector3>) {
+function addBuilding(ch: Chunk, b: Building, city: City, chimneys: Map<number, THREE.Vector3>, eaves: number[][]) {
   ch.group = b.group
   const r = rng(b.id), seed = b.seed, y0 = b.base, bx = box(b.p), size = area(b.p)
   const modern = AREA.style === 'modern', shades = modern ? MODERN : PLASTER, works = b.use === 'works' || /hangar|garage/.test(b.kind)
@@ -102,7 +102,7 @@ function addBuilding(ch: Chunk, b: Building, city: City, chimneys: Map<number, T
       }
       if (guild) { const t = eave + rh + 0.5; bit(ridge, 0.5, t, t + 1, 0.3, -0.08, LIME); bit(ridge, 0.3, t + 1, t + 2, 0.25, -0.08, wallC); bit(ridge, 0.12, t + 2, t + 3.4, 0.12, -0.08, LIME); bit(ridge, 0.24, t + 3.4, t + 3.8, 0.24, -0.08, new THREE.Color(0xd09a30)) }
     } else if (!gable && open && len > 1.6 && eave > 3.6 && b.min < 3 && Math.abs(lift(p) - lift(q)) < 0.3) { // a cornice along the eaves
-      const t = eave + lift(p), big = style === NOUVEAU || guild ? 1.4 : modern ? 0.7 : 1; bit(len / 2, len / 2 + 0.1, t - 0.34 * big, t + 0.08, 0.2 * big, 0.08 * big, modern && style !== TIMBER ? wallC : pale)
+      eaves.push([p[0] + out.x * 0.34, p[1] + out.z * 0.34, q[0] + out.x * 0.34, q[1] + out.z * 0.34, y0 + eave + lift(p) - 0.1]); const t = eave + lift(p), big = style === NOUVEAU || guild ? 1.4 : modern ? 0.7 : 1; bit(len / 2, len / 2 + 0.1, t - 0.34 * big, t + 0.08, 0.2 * big, 0.08 * big, modern && style !== TIMBER ? wallC : pale)
       if (big > 1) bit(len / 2, len / 2 + 0.04, t - 0.62, t - 0.34 * big, 0.12, 0.06, wallC)
     }
     const us = [...cuts].filter((u) => u >= 0 && u <= len).sort((x, y) => x - y), topAt = (u: number) => eave + lift([p[0] + dx * u, p[1] + dz * u])
@@ -194,7 +194,7 @@ else {
   else { col=base*.86*ink(8.,vUv2,.35+.5*smoothstep(.4,.62,patchy)); if(vnoise(floor(vUv2/vec2(4.,5.))+seed*50.)>.75) col*=1.22;
     if(vData.y>.5&&vData.x>500.){ vec2 f=vec2(mod(vUv2.x,9.)-4.5,mod(vUv2.y,7.)-3.5); if(abs(f.x)<3.&&abs(f.y)<.95){ bool bar=abs(f.x)>2.84||abs(f.y)>.8||fract(f.x*.8)<.14; col=bar?vec3(.12,.115,.1):hash21(floor(vec2(f.x*.8,0.))+floor(vUv2/vec2(9.,7.))*7.)<.2+.6*uDecay?vec3(.007):mix(vec3(.02,.03,.034),uSky*.3,.5); } }
     float grow=fbm(w*.26+seed*13.)+(uOver-1.)*.6; if(grow>.36) col=vec3(.066,.054,.035)*ink(7.,w,.4); if(grow>.43) col=mix(vec3(.09,.073,.04),grow>.52?vec3(.056,.078,.029):vec3(.042,.062,.025),uGrass)*ink(6.,w,.45); }
-  if(rim) col=base*.22; else if(snowAt(w+seed*40.,kind>5.5?1.05:clamp(upward*1.25,0.,1.05))>.5) col=snowColour(w)*(kind<1.5?ink(2.,vUv2,.2):1.);
+  if(rim) col=base*.22; else if(snowAt(w+seed*40.,kind>5.5?1.05:clamp(upward*1.25,0.,1.05))>.5) col=snowColour(w)*(kind<1.5?ink(2.,vUv2,.2):1.); else col=mix(col,vec3(.2,.23,.26),drops(w)*.6);
  } else { // walls: one calm colour, with detail in patches
   float u=vUv2.x, v=vUv2.y, len=vData.x, H=vData.y; vec2 q=vec2(u+floor(seed*50.),v); bool brick=st>.5&&st<1.5||st>5.5, timber=st>1.5&&st<2.5, jug=st>2.5&&st<3.5, grand=st>5.5; vec3 pale=mix(base,vec3(.42,.38,.3),.55);
   float patchy=fbm(q*.24+seed*20.), tile=brick?0.:timber?3.:st>3.5&&st<4.5?9.:st>4.5?13.:1.;
@@ -237,12 +237,12 @@ if(!indoor) col*=1.-.25*uWet; diffuseColor.rgb=col;
 `
 const ATTRIBUTES = 'attribute vec2 aUv; attribute vec4 aData; attribute float aGroup; attribute float aStyle;\n', VARYINGS = 'varying vec2 vUv2; varying vec4 vData; varying float vGroup; varying float vStyle;\n'
 /** Shadow materials that let light through ground-floor glass, so sun, moon and lightning shine into rooms.
- *  Upper windows stay closed, because there are no ceilings to stop light falling down through the building. */
+ *  Roof holes let light in where a room lies right below. Upper windows stay closed, because there are no ceilings to stop light falling down through the building. */
 function shadow<T extends THREE.Material>(m: T): T {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U)
-    s.vertexShader = ATTRIBUTES + VARYINGS + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvUv2=aUv; vData=aData; vGroup=aGroup; vStyle=aStyle;')
-    s.fragmentShader = UNIFORMS + NOISE + PANE + VARYINGS + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float k=vData.w>9.5?vData.w-10.:vData.w; if((vData.w<5.5||vData.w>9.5)&&vUv2.y<4.1) if(paneAt(k,vUv2.x,vUv2.y,vData.x,vData.y,vData.z)) discard; }')
+    s.vertexShader = ATTRIBUTES + VARYINGS + 'varying vec3 vAt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz; vUv2=aUv; vData=aData; vGroup=aGroup; vStyle=aStyle;')
+    s.fragmentShader = UNIFORMS + NOISE + PANE + VARYINGS + 'varying vec3 vAt;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(vData.w>.5&&vData.w<1.5||vData.w>5.5&&vData.w<6.5){ float open=texture2D(uRoom,(vAt.xz+uExtent)/(2.*uExtent)).b; if(open>.3&&fbm(vAt.xz*.21+vData.z*90.)>1.02-(vData.w>5.5?.36:.42)*uDecay) discard; }\n{ float k=vData.w>9.5?vData.w-10.:vData.w; if((vData.w<5.5||vData.w>9.5)&&vUv2.y<4.1) if(paneAt(k,vUv2.x,vUv2.y,vData.x,vData.y,vData.z)) discard; }')
   }
   return m
 }
@@ -255,13 +255,13 @@ material.shadowSide = THREE.DoubleSide
 export function meshOf(c: Chunk) { const m = new THREE.Mesh(c.geometry(), material); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depth; m.customDistanceMaterial = dist; return m }
 
 export function createBuildings(city: City) {
-  const chunks = new Map<string, Chunk>(), chimneys = new Map<number, THREE.Vector3>()
+  const chunks = new Map<string, Chunk>(), chimneys = new Map<number, THREE.Vector3>(), eaves: number[][] = []
   for (const b of city.d.buildings) {
     const k = `${Math.floor(b.p[0][0] / 90)},${Math.floor(b.p[0][1] / 90)}`
     if (!chunks.has(k)) chunks.set(k, new Chunk())
-    addBuilding(chunks.get(k)!, b, city, chimneys)
+    addBuilding(chunks.get(k)!, b, city, chimneys, eaves)
   }
   const group = new THREE.Group()
   for (const c of chunks.values()) group.add(meshOf(c))
-  return { group, chimneys }
+  return { group, chimneys, eaves }
 }

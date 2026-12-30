@@ -7,7 +7,10 @@ import { patch, U, NOISE, UNIFORMS } from './glsl'
 const CHUNK = 72
 const VERT = /* glsl */ `
 float grown=smoothstep(aMin-.02,aMin+.1,uOver+.001); transformed*=aMin<=0.?1.:grown;
-{ vec2 ip=instanceMatrix[3].xz; float tm=floor(uTime*10.)/10., s=sin(tm*(1.1+uWind*2.)+ip.x*.35+ip.y*.27+position.y*.6)*.6+sin(tm*3.1+ip.x+position.x*3.)*.25; transformed.xz+=s*aSway*(.02+.14*uWind); }
+{ vec2 ip=instanceMatrix[3].xz; float tm=floor(uTime*10.)/10., s=sin(tm*(1.1+uWind*2.)+ip.x*.35+ip.y*.27+position.y*.6)*.6+sin(tm*3.1+ip.x+position.x*3.)*.25; transformed.xz+=s*aSway*(.02+.14*uWind);
+  // Gusts run through the grass, and people push it aside. Directions are turned into the plant's own space.
+  float gust=smoothstep(.52,.74,vnoise(ip*.055-uDrift*.055))*smoothstep(.2,.7,uWind); vec2 o=abs(ip-uPlayer.xz); vec4 wr=max(o.x,o.y)>31.?vec4(.5,.5,0.,0.):texture2D(uWear,ip/64.); float low=smoothstep(2.2,1.,position.y)*min(1.,aSway*1.6);
+  vec2 push=vec2(.92,.39)*gust*min(aSway,1.5)*.26+(wr.xy*2.-1.)*wr.z*low*(.25+position.y)*.8; mat4 im=instanceMatrix; transformed.xz+=vec2(dot(im[0].xz,push),dot(im[2].xz,push))/dot(im[0].xyz,im[0].xyz); transformed.y*=1.-.72*wr.z*low; }
 `
 // Grass only stands where the ground itself has turned green.
 const GRASS = 'transformed*=smoothstep(.47,.62,greenAt(instanceMatrix[3].xz)); transformed.y*=(.6+.4*uGrass)*(1.-.55*uSnow); { vec2 gp=instanceMatrix[3].xz; transformed*=vec3(1.9,1.25,1.9)*step(.5+.45*smoothstep(.62,.4,vnoise(gp*.55)),hash21(floor(gp*50.))); } // fewer, bolder tufts, in groups\n'
@@ -82,7 +85,7 @@ type Plant = { x: number; z: number; s: number; min: number; tint: number }
 export function createPlants(city: City, keepClear: { x: number; z: number; r: number }[]) {
   const group = new THREE.Group(), r = rng(2099), X = city.d.size[0] / 2 + 25, Z = city.d.size[1] / 2 + 25, spread = (city.d.size[0] * city.d.size[1]) / 437971 // keeps density the same in every area
   const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { attributes: LEAF_ATTR, varyings: 'varying vec2 vLeaf;', vertex: LEAF + VERT, assign: 'vLeaf=vec2(aLeaf.w,hash21(floor(instanceMatrix[3].xz*3.)));', normal: 'normal=normalize(vNormal);', colour: LEAF_COLOUR })
-  const grassMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { attributes: ATTR, vertex: VERT + GRASS, normal: 'normal=normalize(vNormal);', colour: 'diffuseColor.rgb=mix(vec3(.15,.115,.06)*(.6+.8*hash21(floor(vWPos.xz*2.))),diffuseColor.rgb*mix(vec3(1.),vec3(1.1,1.35,.9),uFresh),uGrass)*(1.-.2*uWet); diffuseColor.rgb*=1.12; if(uSnow>.1&&hash21(floor(vWPos.xz*7.))<uSnow*.55) diffuseColor.rgb=snowColour(vWPos.xz);' })
+  const grassMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { attributes: ATTR, vertex: VERT + GRASS, normal: 'normal=normalize(vNormal);', colour: 'diffuseColor.rgb=mix(vec3(.15,.115,.06)*(.6+.8*hash21(floor(vWPos.xz*2.))),diffuseColor.rgb*mix(vec3(1.),vec3(1.1,1.35,.9),uFresh),uGrass)*(1.-.2*uWet); diffuseColor.rgb*=1.12+.5*step(.5,gustAt(vWPos.xz)); if(uSnow>.1&&hash21(floor(vWPos.xz*7.))<uSnow*.55) diffuseColor.rgb=snowColour(vWPos.xz);' })
   const shadow = (m: THREE.Material) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = UNIFORMS + NOISE + LEAF_ATTR + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + LEAF + VERT) }; return m }
   const depth = shadow(new THREE.MeshDepthMaterial({ side: THREE.DoubleSide })), dist = shadow(new THREE.MeshDistanceMaterial({ side: THREE.DoubleSide }))
 

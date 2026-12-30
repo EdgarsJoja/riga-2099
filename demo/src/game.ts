@@ -1,4 +1,5 @@
 // Connects the survival rules to the world: searching, fires, sleep, death, and the interface.
+import { U } from './glsl'
 import { run, setSeason, setWeather, settings } from './settings'
 import { snowShare } from './seasons.ts'
 import * as S from './survive.ts'
@@ -14,14 +15,14 @@ import type { Sound } from './sound'
 const $ = (id: string) => document.getElementById(id)!
 const NAMES: Record<string, string> = { tv: 'TV stand', gondola: 'shop shelves', till: 'counter', rack: 'storage rack', bench: 'workbench', counter: 'kitchen counter', shelf: 'bookshelf', cafe: 'café table', meeting: 'meeting table', seat: 'bench', cabinet: 'cabinet', planter: 'planting table' }
 const AGAIN = 'riga2099.again', NAME = 'riga2099.name', HELP_SECONDS = 90
-type Parts = { friends: Friends; piles: ReturnType<typeof createPiles>; heard: (x: number, z: number, reach: number) => { loud: number; pan: number }; city: City; player: Player; fires: Fires; sound: Sound; rooms: { redraw: (at: [number, number]) => void }; clear: (x: number, z: number) => boolean }
+type Parts = { friends: Friends; piles: ReturnType<typeof createPiles>; heard: (x: number, z: number, reach: number) => { loud: number; pan: number }; city: City; player: Player; fires: Fires; sound: Sound; rooms: { redraw: (at: [number, number]) => void }; clear: (x: number, z: number) => boolean; effect: (name: string, x: number, z: number, a: number) => void }
 type Action = { key: string; code: string; text: string; time: number; does: () => void; noise?: [string, number] /* sound while holding the key, and seconds between */ }
 
-export function createGame({ city, player, fires, rooms, clear, sound, friends, piles, heard }: Parts) {
+export function createGame({ city, player, fires, rooms, clear, sound, friends, piles, heard, effect }: Parts) {
   const q = new URLSearchParams(location.search), s = S.newState(), seed = q.has('seed') ? Number(q.get('seed')) : (Math.random() * 1e9) | 0
   let mode: 'menu' | 'look' | Mode = 'menu', held = '', progress = 0, actions: Action[] = [], noiseIn = 0, messageLeft = 0, shown = 0, nights = 0, wasNight = false, slept = 0
   let link: Link = alone(new World(seed, fires.list.length)), rate = 0, offline = false, over = false, down = 0, tellIn = 0, saveIn = 2, busy = false, watching = ''
-  const cue = (name: string) => { sound.cue(name); link.tell({ t: 'sound', s: name }) } // others hear what the player does
+  const cue = (name: string) => { sound.cue(name); effect(name, player.pos.x, player.pos.z, player.body.rotation.y); link.tell({ t: 'sound', s: name }) } // others hear what the player does
 
   const say = (t: string, seconds = 4) => { $('message').textContent = t; $('message').style.opacity = '1'; messageLeft = seconds }
   /** Show what the shared world holds: used once at the start and after every change. */
@@ -51,7 +52,7 @@ export function createGame({ city, player, fires, rooms, clear, sound, friends, 
     try {
       const { link: l, welcome } = await join(areaId, name || (q.get('name') ?? ''), {
         event: (e) => { if (e.ev === 'gone' || e.ev === 'fire' || e.ev === 'pile') show() }, friends: (list) => friends.set(list), clock, note: (t) => say(t, 5),
-        heard: (id, name) => { const o = friends.at(id); if (!o) return; const h = heard(o.x, o.z, name === 'whistle' ? 220 : 32); if (h.loud > 0.01) sound.cue(name, h.loud * (clear(o.x, o.z) ? 1 : 0.5), h.pan) },
+        heard: (id, name) => { const o = friends.at(id); if (!o) return; effect(name, o.x, o.z, o.a); const h = heard(o.x, o.z, name === 'whistle' ? 220 : 32); if (h.loud > 0.01) sound.cue(name, h.loud * (clear(o.x, o.z) ? 1 : 0.5), h.pan) },
         helped: () => { if (mode !== 'down') return; Object.assign(s, { health: 20, warmth: Math.max(s.warmth, 25), food: Math.max(s.food, 10), rest: Math.max(s.rest, 15), cause: '' }); mode = 'play'; $('sleep').style.opacity = '0'; save() },
         over: () => { over = true; if (mode === 'down') perish(); else if (mode === 'dead') ending() }, restart, lost: (gone) => { offline = gone; say(gone ? 'Connection lost. Trying again…' : 'Connected again.', gone ? 60 : 3); if (!gone) show() },
       })
@@ -156,6 +157,7 @@ export function createGame({ city, player, fires, rooms, clear, sound, friends, 
 
   const update = (dt: number, h: number) => {
     player.still = mode !== 'play' && mode !== 'look'
+    U.uFrost.value += ((mode === 'look' || mode === 'menu' ? 0 : Math.max(0, Math.min(1, (45 - s.warmth) / 42))) - U.uFrost.value) * Math.min(1, dt * 1.5) // ice creeps in from the edges
     if (mode === 'look' || mode === 'menu') return
     player.lying = mode === 'sleep' || mode === 'down'
     if (link.shared) {
@@ -185,7 +187,6 @@ export function createGame({ city, player, fires, rooms, clear, sound, friends, 
     const f = S.feels(s, now); bar('warmth', s.warmth); bar('food', s.food); bar('rest', s.rest); bar('health', s.health)
     $('state').textContent = [`feels like ${Math.min(30, f).toFixed(0)}${f > 30 ? '+' : ''} °C ${f < 10 ? '▼' : f > 14 ? '▲' : '='}`, s.wet > 0.6 ? 'soaked' : s.wet > 0.2 ? 'damp' : 'dry', `flashlight ${s.torch.toFixed(0)}%`].join(' · ')
     $('actions').replaceChildren(...actions.map((o) => { const d = document.createElement('div'); if (o.key) { const k = document.createElement('b'); k.textContent = o.key; d.append(k, ' ') } d.append(o.text); return d }))
-    $('chill').style.opacity = String(Math.max(0, (30 - s.warmth) / 30) * 0.8)
   }
 
   const menu = (text = 'It is a cold spring afternoon, and the light will not last. Survive the night.') => {

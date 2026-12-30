@@ -11,7 +11,7 @@ import { createFires } from './fires'
 import { createGame } from './game'
 import { createFriends, createPiles } from './friends'
 import { Sky } from './sky'
-import { createFlakes, createFootprints, createRain } from './weather'
+import { createDrips, createFlakes, createFootprints, createRain } from './weather'
 import { Sound } from './sound'
 import { iceFor, plantsOn, snowShare } from './seasons'
 import { PixelView } from './pixel'
@@ -20,6 +20,8 @@ import { U } from './glsl'
 import { area } from './area'
 import { beat, setupArt } from './art'
 import { createAir } from './air'
+import { createLife } from './life'
+import { createWear } from './wear'
 
 const status = document.getElementById('status')!
 
@@ -34,17 +36,25 @@ async function start() {
   const fires: P2[] = area.fires.map(([x, z], i) => city.free(x, z, i ? 2.5 : 3))
   const ground = createGround(city), props = createProps(city, fires, spawn), sound = new Sound()
   const plants = createPlants(city, [{ x: spawn[0], z: spawn[1], r: 3 }, ...fires.map(([x, z]) => ({ x, z, r: 2.2 }))])
-  const { group: houses, chimneys } = createBuildings(city), air = createAir(city, chimneys), rooms = createRooms(city), sight = createSight(city)
+  const { group: houses, chimneys, eaves } = createBuildings(city), air = createAir(city, chimneys), rooms = createRooms(city), sight = createSight(city)
   const campfires = createFires(city); for (const [x, z] of fires) campfires.add(x, z, Infinity)
-  const player = new Player(city, spawn), rain = createRain(), snow = createFlakes('snow'), leaves = createFlakes('leaves'), prints = createFootprints(), drift = new THREE.Vector3()
-  scene.add(ground.group, houses, air.points, rooms.group, plants, props.group, campfires.group, player.body, player.torch, player.torch.target, rain.object, snow.object, leaves.object, prints.mesh)
+  const player = new Player(city, spawn), rain = createRain(), snow = createFlakes('snow'), leaves = createFlakes('leaves'), prints = createFootprints(), drips = createDrips(city, eaves), wear = createWear(), drift = new THREE.Vector3()
+  scene.add(ground.group, houses, air.points, rooms.group, plants, props.group, campfires.group, player.body, player.torch, player.torch.target, rain.object, snow.object, leaves.object, prints.mesh, drips.object)
   const sky = new Sky(scene, props.working, campfires.list, sound), view = new PixelView(renderer, sky)
 
   // Where sounds come from: how loud, and on which side of the screen.
   const heard = (x: number, z: number, reach: number) => { const dx = x - player.pos.x, dz = z - player.pos.z, d = Math.hypot(dx, dz); return { loud: Math.max(0, 1 - d / reach) ** 2, pan: d < 0.5 ? 0 : ((dx * view.right.x + dz * view.right.z) / d) * Math.min(1, d / 6) * 0.9 } }
   const friends = createFriends(city, (x, z, fast) => { const h = heard(x, z, 26); if (h.loud > 0.02) sound.step(city.surface(x, z, settings.waterLevel, ice > 0.85, settings.snow), (fast ? 1 : 0.6) * h.loud * (sight.clear(x, z) ? 1 : 0.5), 0, h.pan) }), piles = createPiles(city)
   scene.add(friends.group, piles.group)
-  const game = createGame({ city, player, fires: campfires, rooms, clear: sight.clear, sound, friends, piles, heard })
+  // What work looks like: chips fly from furniture, sparks from a fed fire. Also for friends.
+  const effect = (name: string, x: number, z: number, a: number) => {
+    const fx = x + Math.cos(a) * 0.8, fz = z - Math.sin(a) * 0.8, f = campfires.nearest(x, z, 2.5)
+    if (name === 'blow') air.burst('chips', fx, fz, 5); else if (name === 'smash') air.burst('smash', fx, fz, 26); else if (name === 'snap') air.burst('leaves', fx, fz, U.uLeaves.value > 0.3 || U.uLitter.value > 0.3 ? 3 : 0); else if ((name === 'log' || name === 'catch') && f) air.burst('sparks', f.x, f.z, 26)
+    if (name === 'smash' || name === 'whistle' || name === 'blow') life.scare()
+  }
+  const life = createLife({ city, chimneys, clear: sight.clear, caw: (x, z, name) => { const h = heard(x, z, name === 'crow' ? 90 : 34); if (h.loud > 0.01) sound.cue(name, h.loud, h.pan) } }); scene.add(life.group)
+  sky.topAt = (x, z) => { const b = city.buildingAt(x, z); return b ? b.base + b.top : city.height(x, z) }; sky.onStrike = () => { if (sky.streak.visible) life.scare() }
+  const game = createGame({ city, player, fires: campfires, rooms, clear: sight.clear, sound, friends, piles, heard, effect })
   let time = 0
   const gui = createPanel(() => sky.strike(time, focus)), focus = player.pos.clone(), mouse = new THREE.Vector2(0.3, 0), ray = new THREE.Raycaster(), hit = new THREE.Vector3()
   addEventListener('pointermove', (e) => mouse.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2))
@@ -65,6 +75,7 @@ async function start() {
     sound.update({ dt, time, rainfall, wind: settings.wind, indoors, hall: !inside ? 0 : inside.use === 'hall' || inside.use === 'works' ? 1 : inside.use === 'shop' ? 0.35 : 0.08, fire: fire.loud * (f?.stove ? 0.6 : 1), firePan: fire.pan, water: lap.loud, waterPan: lap.pan, day: settings.day, hour: settings.hour, temperature: settings.temperature, night: sky.night, river: area.style === 'old', leaves: U.uLeaves.value, body: run ? { warmth: s.warmth, food: s.food, health: s.health, effort: Math.min(1, player.speed / 5), asleep: game.mode === 'sleep' } : undefined })
     if (player.torchOn !== torchWas) { torchWas = player.torchOn; sound.cue('click') }
   }
+  const walked = new Map<number, number>(), beamDir = new THREE.Vector3()
   let lapIn = 0, lap = { loud: 0, pan: 0 }, torchWas = player.torchOn, folded = false, cut = 0, indoors = 0, wet = settings.rain > 0 && settings.temperature > 1 ? 1 : 0, ice = iceFor(settings.temperature), fps = 60, last = performance.now(), shown = 0
   const frame = (now: number) => {
     const real = (now - last) / 1000, dt = Math.min(0.05, real); last = now; time += dt; fps += (1 / Math.max(real, 0.001) - fps) * 0.05
@@ -86,13 +97,29 @@ async function start() {
     if (!folded && game.mode === 'play') { folded = true; gui.close() } // the look panel only gets in the way of a run
     U.uTime.value = time; U.uPlayer.value.copy(player.pos); U.uCut.value = cut; U.uOver.value = settings.overgrowth; U.uDecay.value = settings.decay; U.uWet.value = wet; U.uRain.value = rainfall; U.uSnow.value = settings.snow; U.uIce.value = ice; U.uLeaves.value = plant.leaves; U.uFresh.value = plant.fresh; U.uAutumn.value = plant.autumn; U.uGrass.value = plant.grass; U.uLitter.value = plant.litter; U.uWind.value = settings.wind; U.uLevel.value = settings.waterLevel
     ground.water.position.y = settings.waterLevel
-    sky.update(time, dt, focus); props.animate(sky.night); campfires.animate(beat(time)); rain.update(focus, rainfall, drift); snow.update(focus, snowfall, drift); leaves.update(focus, plant.autumn * plant.leaves * (0.25 + settings.wind), drift); prints.update(player.pos, dt, snowfall, !!home); listen(dt, rainfall, !!home)
-    air.update(dt, focus, campfires.list, home?.group, [{ x: player.pos.x, y: player.pos.y, z: player.pos.z, a: player.body.rotation.y, speed: player.speed }, ...friends.list.filter((o) => o.fig.body.visible && o.f.m !== 'dead').map((o) => ({ x: o.x, y: o.fig.body.position.y, z: o.z, a: o.a, speed: o.f.s }))])
+    sky.update(time, dt, focus); props.animate(sky.night); campfires.animate(beat(time)); rain.update(focus, rainfall, drift); snow.update(focus, snowfall, drift); leaves.update(focus, plant.autumn * plant.leaves * (0.25 + settings.wind), drift); prints.update(dt, snowfall); listen(dt, rainfall, !!home)
+    const people = [{ id: 0, x: player.pos.x, y: player.pos.y, z: player.pos.z, a: player.body.rotation.y, speed: game.mode === 'dead' ? 0 : player.speed }, ...friends.list.filter((o) => o.fig.body.visible && o.f.m !== 'dead').map((o) => ({ id: o.f.id + 1, x: o.x, y: o.fig.body.position.y, z: o.z, a: o.a, speed: o.f.s }))]
+    U.uDrift.value.set(drift.x * 9, drift.z * 9); U.uFall.value = snowfall; drips.update(Math.max(rainfall > 0.12 ? Math.min(0.75, rainfall) : 0, settings.temperature > 0.5 && settings.snow > 0.15 ? 0.3 : 0))
+    for (const p of people) {
+      const inside = p.id ? !!city.buildingAt(p.x, p.z) : !!home, depth = settings.waterLevel - city.height(p.x, p.z), wading = depth > 0.04 && ice < 0.85 && !inside
+      if (p.id === 0 && game.mode === 'dead') continue
+      wear.tread(p.id, p.x, p.z, inside); prints.track(p.id, p.x, p.y, p.z, inside)
+      const w = (walked.get(p.id) ?? 0) + p.speed * dt; walked.set(p.id, w); if (w < (p.speed > 3.4 ? 1 : 0.75) || p.speed < 0.3) continue
+      walked.set(p.id, 0) // about once per step
+      const wetGround = wet > 0.6 && rainfall > 0.1 && !inside
+      if (wading) { wear.ripple(p.x, p.z, 1); air.burst('splash', p.x, p.z, p.speed > 3.4 ? 12 : 5) } else if (wetGround && p.speed > 3.4) { wear.ripple(p.x, p.z, 0.7); air.burst('splash', p.x, p.z, 4) }
+      else if (inside) air.burst('dust', p.x, p.z, p.speed > 3.4 ? 3 : 1); else if (p.speed > 3.4 && U.uLitter.value > 0.25 && settings.snow < 0.3) air.burst('leaves', p.x, p.z, 1 + Math.round(U.uLitter.value * 4))
+    }
+    wear.update(player.pos.x, player.pos.z, dt, snowfall); air.update(dt, focus, campfires.list, home?.group, people)
+    life.update(dt, focus, people, { night: sky.night, sunUp: sky.sunUp, aim: player.body.rotation.y, torch: player.torchOn, right: view.right })
+    // Flashlights, so that beams, rain and dust in the air can be lit.
+    const beams = [...(player.torchOn ? [{ p: player.torch.position, t: player.torch.target.position, reach: sight.ahead(player.body.rotation.y) }] : []), ...friends.torches()]
+    U.uTorch.value.forEach((v, i) => { const b = beams[i]; if (!b) { v.w = 0; return } v.set(b.p.x, b.p.y, b.p.z, 1); const d = beamDir.copy(b.t).sub(b.p).normalize(); U.uTorchDir.value[i].set(d.x, d.y, d.z, Math.min(26, b.reach)) })
     friends.update(dt, view.camera, sight.clear); view.render(scene)
     if (now - shown > 250) { shown = now; const h = Math.floor(settings.hour), m = Math.floor((settings.hour % 1) * 60); status.textContent = `Riga 2099, ${area.name}  ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}  ${settings.season}, ${settings.weather.toLowerCase()}, ${settings.temperature.toFixed(0)} °C${home ? '  indoors' : ''}  ${fps.toFixed(0)} fps` }
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
-  if (import.meta.env.DEV) Object.assign(window, { game: { city, player, settings, sky, view, renderer, focus, survival: game, fires: campfires, sound, friends } })
+  if (import.meta.env.DEV) Object.assign(window, { game: { city, player, settings, sky, view, renderer, focus, survival: game, fires: campfires, sound, friends, life, wear, air } })
 }
 start().catch((e) => { console.error(e); status.textContent = `Could not start: ${e.message}` })

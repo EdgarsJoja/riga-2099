@@ -6,6 +6,10 @@ export const U = {
   uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() }, uCamH: { value: new THREE.Vector3(1, 0, 1) },
   uCut: { value: 0 }, uOver: { value: 0 }, uDecay: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uWind: { value: 0 },
   uLevel: { value: 0 }, uSnow: { value: 0 }, uIce: { value: 0 }, uLeaves: { value: 1 }, uFresh: { value: 0 }, uAutumn: { value: 0 }, uGrass: { value: 1 }, uLitter: { value: 0 }, uSky: { value: new THREE.Color() }, uInside: { value: -1 }, uIn: { value: 0 }, uHide: { value: 0 }, uIndoor: { value: 1 }, uRays: { value: null as THREE.Texture | null }, uKnown: { value: null as THREE.Texture | null }, uKnownAt: { value: new THREE.Vector3() }, uRoom: { value: null as THREE.Texture | null }, uRoofs: { value: null as THREE.Texture | null },
+  uDrift: { value: new THREE.Vector2() }, uFall: { value: 0 }, uMelt: { value: 0 }, uFrost: { value: 0 }, uSunny: { value: 0 }, uWear: { value: null as THREE.Texture | null }, uRings: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -99, 0)) },
+  // Flashlights: position and brightness, then direction and reach. The player's own is the first.
+  uTorch: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uTorchDir: { value: Array.from({ length: 4 }, () => new THREE.Vector4(1, 0, 0, 30)) },
+  uSunMap: { value: null as THREE.Texture | null }, uSunMat: { value: new THREE.Matrix4() }, uSunCol: { value: new THREE.Vector3() },
   uSnap: { value: new THREE.Vector2() }, uTiles: { value: null as THREE.Texture | null }, uHearth: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uGlow: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uGlowCol: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) },
   uHeight: { value: null as THREE.Texture | null }, uMask: { value: null as THREE.Texture | null }, uExtent: { value: new THREE.Vector2() },
 }
@@ -24,8 +28,13 @@ uniform float uTime,uCut,uOver,uDecay,uWet,uRain,uWind,uLevel,uSnow,uIce,uLeaves
 #define ART_U
 uniform vec2 uSnap;
 #endif
-uniform vec4 uHearth[4],uGlow[5]; uniform vec3 uGlowCol[5]; uniform highp sampler2DArray uTiles;
+uniform vec4 uHearth[4],uRings[8],uGlow[5]; uniform vec2 uDrift; uniform sampler2D uWear; uniform vec3 uGlowCol[5]; uniform highp sampler2DArray uTiles;
 uniform sampler2D uHeight,uMask,uRoom,uRays,uKnown; uniform vec2 uExtent;
+`
+/** Needs uPlayer, uGlow, uGlowCol, uTorch and uTorchDir. How much lamps, fires and flashlights light something small in the air. */
+export const LIT = /* glsl */ `
+float beam(int j,vec3 p){ vec4 T=uTorch[j]; if(T.w<.01) return 0.; vec3 d=p-T.xyz; float a=dot(d,uTorchDir[j].xyz); if(a<.1||a>uTorchDir[j].w) return 0.; return T.w*smoothstep(a*.56+.12,a*.36,length(d-uTorchDir[j].xyz*a))/(1.+a*a*.018); }
+vec3 lit(vec3 p){ vec3 c=vec3(0.); for(int i=0;i<5;i++){ vec3 d=p-uGlow[i].xyz; c+=uGlowCol[i]*4./(1.+dot(d,d)*.35); } float b=0.; for(int j=0;j<4;j++) b+=beam(j,p); return c+vec3(1.,.93,.78)*b*1.1; }
 `
 export const SIGHT = /* glsl */ `
 // 1 = in view, about a quarter = seen before, 0 = unexplored. For places indoors only.
@@ -36,6 +45,12 @@ float sight(vec2 p){ if(uHide<.5) return 1.; vec2 d=p-uPlayer.xz; float l=length
 export const ART = /* glsl */ `
 // A drawn tile (see art.ts). m is in metres; vis is how much of its detail shows, 0 to 1.
 float ink(float tile,vec2 m,float vis){ vec4 t=texture(uTiles,vec3(m/4.,tile),-.4); return mix(1.,t.r*1.992,step(1.-vis,t.g+.004)); }
+// Raindrops hitting a surface: a dot, then a small ring.
+float drops(vec2 w){ if(uRain<.02) return 0.; vec2 q=w*2.4, c=floor(q); float t=uTime*2.3+hash21(c)*9., k=mod(floor(t),64.); if(hash21(c+k*1.37)>uRain*.38) return 0.; vec2 o=.5+(hash22(c+k*2.1)-.5)*.5; float a=fract(t), d=length(fract(q)-o); return a<.16?step(d,.15):a<.4?step(abs(d-.1-a*.6),.05)*.55:0.; }
+// Spreading rings where somebody wades.
+float rings(vec2 w){ float s=0.; for(int i=0;i<8;i++){ float t=uTime-uRings[i].z; if(t<0.||t>2.) continue; float d=length(w-uRings[i].xy); s+=(smoothstep(.13,.05,abs(d-t*1.5))+.6*smoothstep(.1,.04,abs(d-t*1.5+.45)))*(1.-t*.5)*uRings[i].w; } return s; }
+vec4 worn(vec2 w){ vec2 o=abs(w-uPlayer.xz); return max(o.x,o.y)>31.?vec4(.5,.5,0.,0.):texture2D(uWear,w/64.); }
+float gustAt(vec2 w){ return smoothstep(.52,.74,vnoise(w*.055-uDrift*.055))*smoothstep(.2,.7,uWind); }
 float steps(float v,float n){ return floor(v*n+.5)/n; }
 // Lamps and fires mirrored in still water, seen along the camera direction and bent by the ripples g.
 vec3 mirrored(vec3 p,vec2 g){ vec3 v=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]), r=normalize(vec3(-v.x-g.x,v.y,-v.z-g.y)), c=vec3(0.); for(int i=0;i<5;i++){ vec3 d=uGlow[i].xyz-p; float k=max(dot(d,r),0.); vec3 o=d-r*k; c+=uGlowCol[i]*exp(-dot(o,o)*1.6); } return c; }

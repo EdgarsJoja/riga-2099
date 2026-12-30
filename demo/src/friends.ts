@@ -32,9 +32,10 @@ export function createFriends(city: City, onStep: (x: number, z: number, fast: b
       v.set(o.x, y + (lying ? 0.9 : 2.2), o.z).project(camera); const on = !dark && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; o.tag.style.display = on ? '' : 'none'; if (on) { o.tag.style.left = `${(v.x + 1) * 50}%`; o.tag.style.top = `${(1 - v.y) * 50}%`; o.tag.textContent = f.name + (f.m === 'sleep' ? ' (asleep)' : f.m === 'down' ? ' (needs help)' : f.m === 'dead' ? ' (dead)' : ''); o.tag.classList.toggle('need-help', f.m === 'down') }
     }
   }
+  const torches = () => [...all.values()].filter((o) => o.light && o.light.intensity > 0).map((o) => ({ p: o.light!.position, t: o.light!.target.position, reach: o.reach }))
   const at = (id: number) => all.get(id)
   const closest = (x: number, z: number, reach: number, mode: Friend['m']) => { let best: Seen | undefined, d = reach; for (const o of all.values()) { const e = Math.hypot(o.x - x, o.z - z); if (o.f.m === mode && e < d) { d = e; best = o } } return best }
-  return { group, ready, set, update, at, closest, get list() { return [...all.values()] } }
+  return { group, ready, set, update, torches, at, closest, get list() { return [...all.values()] } }
 }
 export type Friends = ReturnType<typeof createFriends>
 

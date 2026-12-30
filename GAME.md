@@ -115,6 +115,7 @@ Area: about 730x600 m of Old Riga, including Town Hall Square, St. Peter's and t
 - [x] Generated sound: footsteps by surface, weather, fire, handling things, birds and wolves by hour and season, buildings, body
 - [ ] Agree on the look: palette, pixel size, camera angle, darkness
 - [x] Drawn art style: calm surfaces, stepped light, outlines, facade types, smoke and window glow
+- [x] Effects: beams, sun shafts, halos, cloud shadows, traces in grass and snow, gusts, splashes, frost, small life for show
 - [x] First landmark: a simplified House of the Blackheads
 - [ ] Give St. Peter's spire and other landmarks the same treatment
 - [ ] Wildlife
